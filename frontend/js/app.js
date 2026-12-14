@@ -915,7 +915,11 @@ function renderInstList(){
   const rows = (lp.sized || lp.res.roofs).slice().sort((a, b) => (used.has(b) - used.has(a)) || INSORT[inSort](a, b));
   const nu = rows.filter(x => used.has(x)).length;
   const hid = (lp.shown || []).filter(x => !x.gone).length - rows.length;
-  $('in-count').textContent = `${nf0.format(nu)} installation${nu > 1 ? 's' : ''} comptée${nu > 1 ? 's' : ''}${rows.length > nu ? `, ${nf0.format(rows.length - nu)} hors calcul` : ''}${hid > 0 ? ` · ${nf0.format(hid)} plus petites ou ombrières masquées (réglage Taille)` : ''}`;
+  $('in-count').textContent = `${nf0.format(nu)} installation${nu > 1 ? 's' : ''} comptée${nu > 1 ? 's' : ''}${rows.length > nu ? `, ${nf0.format(rows.length - nu)} hors calcul` : ''}${hid > 0 ? ` · ${nf0.format(hid)} plus petite${hid > 1 ? 's' : ''} ou ombrière${hid > 1 ? 's' : ''} masquée${hid > 1 ? 's' : ''}` : ''}`;
+  // one click to bring every installation of the circle into the loop (same as Taille: Toutes + ombrières), or back
+  const wide = sizeMin(lp) === 0 && canopyOn(lp), b = $('in-all');
+  b.hidden = lp.prodMode === 'plant' || (!hid && !(wide && sizeActive(lp)));
+  b.textContent = hid ? 'les compter aussi' : `revenir à ${nf0.format(S.P.pv.min_roof_kwp)} kWc et plus`;
   lp.inRows = rows;
   $('in-table').innerHTML = rows.length ? `<thead><tr><th>Première vue</th><th class="r">kWc</th><th class="r">MWh/an</th><th class="r" title="Fin du contrat d’obligation d’achat, au plus tard">Fin d’OA</th><th class="r">Distance</th></tr></thead><tbody>` +
     rows.slice(0, inN).map((x, i) => { const e = roofKwh(x);
@@ -924,6 +928,13 @@ function renderInstList(){
   const more = rows.length - inN;
   $('in-more').hidden = more <= 0; if (more > 0) $('in-more').textContent = `Afficher plus (${nf0.format(more)} restantes)`;
 }
+$('in-all').addEventListener('click', () => {
+  const lp = S.loop; if (!lp) return;
+  const all = (lp.shown || []).some(x => !x.gone && !lp.sized.includes(x));
+  if (all){ lp.minKw = S.P.pv.min_roof_kwp === 0 ? null : 0; lp.canopy = S.P.pv.include_canopies ? null : true; }
+  else { lp.minKw = null; lp.canopy = null; }
+  computeLoop();
+});
 $('in-sort').addEventListener('change', e => { inSort = e.target.value; inN = 50; renderInstList(); });
 $('in-more').addEventListener('click', () => { inN += 100; renderInstList(); });
 $('in-table').addEventListener('click', e => {
