@@ -14,6 +14,8 @@ On demand only (not part of the default run):
   bundle          frontend/data/ → dist/acc-simulator-data-<date>.zip: what the viewer needs, unzipped into frontend/data/
   bundle-sources  sources/ → dist/acc-simulator-sources-<date>.zip: the pipeline inputs (without the 4.5 GB OSM extract),
                   unzipped into sources/
+  publish         bundle, then attach the zip to the GitHub release data-<date> (gh CLI, logged in) and redeploy the
+                  site (.github/workflows/pages.yml takes the data of the latest release)
 
 Assumes the inputs are present (sources/download.py, or the unzipped archive); every parameter is in config.toml.
 Needs: numpy, scipy, duckdb, shapely, pyproj (pip install -r backend/requirements.txt).
@@ -33,7 +35,7 @@ import settings  # noqa: E402
 import shapes  # noqa: E402
 
 STEPS = ['consumers', 'potentials', 'export']
-EXTRA = ['bundle', 'bundle-sources']
+EXTRA = ['bundle', 'bundle-sources', 'publish']
 SECTOR = {'TERTIAIRE': 'T', 'INDUSTRIE': 'I', 'AGRICULTURE': 'G'}
 
 
@@ -171,7 +173,26 @@ def zip_dir(src, dest, skip=()):
 
 def step_bundle(cfg):
     p = json.load(open(cfg.frontend_data / 'params.json'))
-    zip_dir(cfg.frontend_data, cfg.path.parent / 'dist' / f'acc-simulator-data-{p["generated"]}.zip', skip=('README.md',))
+    dest = cfg.path.parent / 'dist' / f'acc-simulator-data-{p["generated"]}.zip'
+    zip_dir(cfg.frontend_data, dest, skip=('README.md',))
+    return dest, p
+
+
+def step_publish(cfg):
+    import subprocess
+    run = lambda *a, **k: subprocess.run(['gh', *a], cwd=cfg.path.parent, check=True, **k)
+    dest, p = step_bundle(cfg)
+    tag = f'data-{p["generated"]}'
+    c, n = p['counts'], lambda v: f'{v:,}'.replace(',', ' ')
+    notes = (f'Données calculées pour l’application ({p["generated"]}) : météo et consommation {p["year"]}, '
+             f'{n(c["consumers"])} consommateurs, {n(c["plants"])} installations de {p["plants"]["min_kwp"]} kWc et plus.\n\n'
+             f'Décompresser dans frontend/data/ (README, cas 1). Le site en ligne utilise la dernière release.')
+    exists = subprocess.run(['gh', 'release', 'view', tag], cwd=cfg.path.parent, capture_output=True).returncode == 0
+    if exists: run('release', 'upload', tag, str(dest), '--clobber')
+    else: run('release', 'create', tag, str(dest), '--title', f'Données du {p["generated"]}', '--notes', notes, '--latest')
+    log(f'  → release {tag}')
+    run('workflow', 'run', 'pages.yml', '--ref', 'main')
+    log('  → site redeploy started (gh run watch)')
 
 
 def step_bundle_sources(cfg):

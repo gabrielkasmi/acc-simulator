@@ -18,15 +18,18 @@ frontend/            l’application : index.html, modules ES ; ses données dan
 docs/                technique.md (architecture, formats, modèle) · hypotheses.md (hypothèses, lecture économique)
 ```
 
-Le dépôt ne contient que le code. Les données s’obtiennent de trois façons, de la plus rapide à la plus complète.
+**En ligne : https://gabrielkasmi.github.io/acc-simulator/** (rien à installer).
+
+Le dépôt ne contient que le code. Pour le faire tourner chez soi, les données s’obtiennent de trois façons, de la plus
+rapide à la plus complète.
 
 ## 1. Lancer l’application avec les données prêtes
 
 Il faut Python 3 (seulement pour servir la page) et l’archive des données calculées, `acc-simulator-data-<date>.zip`
-(≈ 60 Mo ; lien à venir).
+(≈ 60 Mo), jointe à la [dernière release](https://github.com/gabrielkasmi/acc-simulator/releases/latest).
 
 ```sh
-git clone <ce dépôt> acc-simulator && cd acc-simulator
+git clone https://github.com/gabrielkasmi/acc-simulator.git && cd acc-simulator
 unzip acc-simulator-data-<date>.zip -d frontend/data
 cd frontend && python3 -m http.server 8000
 ```
@@ -74,14 +77,19 @@ encore publiée sur HuggingFace : l’étape `pv` téléchargerait l’ancienne 
 attendant, copier le fichier dans `sources/pv-release/full.parquet`, ou donner son chemin absolu dans `config.toml`
 (`[inputs].pv_release`).
 
-## Préparer les archives
+## Publier de nouvelles données
 
 ```sh
-python3 backend/pipeline/run.py bundle            # frontend/data/ → dist/acc-simulator-data-<date>.zip    (cas 1)
-python3 backend/pipeline/run.py bundle-sources    # sources/       → dist/acc-simulator-sources-<date>.zip (cas 2)
+python3 backend/pipeline/run.py potentials export    # recalcule frontend/data/
+python3 backend/pipeline/run.py publish              # zip → release GitHub data-<date> → site republié
 ```
 
-La seconde omet l’extrait OSM brut (4,5 Go) : seul `osm/public.geojsonseq` sert au calcul.
+`publish` (CLI `gh` connecté) joint `acc-simulator-data-<date>.zip` à la release `data-<date>` et relance le
+workflow `.github/workflows/pages.yml`, qui publie `frontend/` avec les données de la dernière release. Un push sur
+`main` republie aussi le site (code nouveau, mêmes données).
+
+Autres archives : `run.py bundle` (le zip seul, dans `dist/`), `run.py bundle-sources` (les entrées de `sources/`,
+cas 2, sans l’extrait OSM brut de 4,5 Go : seul `osm/public.geojsonseq` sert au calcul).
 
 Données : Enedis, IGN, Open-Meteo (ERA5), © contributeurs OpenStreetMap, OpenPVMapper (ODbL). Indépendant, non affilié
 à RTE ni à Enedis.
