@@ -115,6 +115,7 @@
       <button type="button" class="entry" data-open="prod"><b>Partir d’une installation</b><small>Une installation de 36 kWc et plus, puis les consommateurs qui absorbent sa production</small></button>
       <button type="button" class="entry" id="e-place"><b>Partir d’une adresse ou d’un point</b><small>Cherchez une adresse en haut, ou cliquez sur la carte : consommateurs et installations autour</small></button>
     </div>
+    <p class="hint"><a href="guide.html">Comment ça marche ?</a> Le guide de prise en main, en cinq minutes.</p>
     <dl class="stats" id="stats"></dl>
   </aside>
 
@@ -239,6 +240,7 @@
   <div class="about">
     <button class="xbtn" id="about-close" type="button" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2>À lire avant d’interpréter</h2>
+    <p><a href="guide.html">Guide de prise en main</a> · questions : <a href="mailto:gabriel.kasmi@deeppvmapper.fr">gabriel.kasmi@deeppvmapper.fr</a></p>
     <ul>
       <li>Ordre de grandeur, pas une étude de faisabilité : ni stockage, ni pilotage, ni ombrage, ni neige ; une forme de consommation moyenne, pas la courbe réelle des sites.</li>
       <li>Production : installations en toiture et en ombrière d’OpenPVMapper (version 2027.01, vue par défaut, précision ≈ 77 % en nombre et 87 % en puissance), puissance, inclinaison et azimut estimés ; centrales au sol absentes. Date : année de la première image aérienne où l’installation apparaît, borne haute de sa mise en service. C’est un gisement brut : ces toits appartiennent à d’autres, et leur production est en partie déjà consommée ou vendue.</li>
@@ -247,8 +249,8 @@
       <li>Production passée estimée, pas mesurée : modèle photovoltaïque appliqué à la météo réanalysée ERA5 de l’année (rayonnement, température, vent), au pas horaire, sur une maille de 0,5° (≈ 50 km).</li>
       <li>Règles de l’ACC (périmètre, plafond de puissance, dérogations) : à vérifier sur les textes en vigueur ; elles sont des paramètres ici.</li>
     </ul>
-    <p>Installations : <a href="https://deeppvmapper.fr">OpenPVMapper — DeepPVMapper</a> (CC BY 4.0). Météo : <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), données transformées. Communes : <a href="https://geo.api.gouv.fr">geo.api.gouv.fr</a>. Géocodage et fond de carte : © <a href="https://geoservices.ign.fr">IGN</a> Géoplateforme. Consommation et courbes : <a href="https://opendata.enedis.fr">Enedis open data</a>. Noms : © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> (ODbL).</p>
-    <p>Documentation : <code>docs/technique.md</code> et <code>docs/hypotheses.md</code>.</p>
+    <p>Installations : <a href="https://deeppvmapper.fr">OpenPVMapper — DeepPVMapper</a> (ODbL). Météo : <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), données transformées. Communes : <a href="https://geo.api.gouv.fr">geo.api.gouv.fr</a>. Géocodage et fond de carte : © <a href="https://geoservices.ign.fr">IGN</a> Géoplateforme. Consommation et courbes : <a href="https://opendata.enedis.fr">Enedis open data</a>. Noms : © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> (ODbL).</p>
+    <p>Documentation : <a href="https://github.com/gabrielkasmi/acc-simulator/tree/main/docs">docs/technique.md et docs/hypotheses.md</a>.</p>
   </div>
 </dialog>
 

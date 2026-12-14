@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prise en main · Simulateur d’ACC</title>
+<meta name="description" content="Comment utiliser le Simulateur d’ACC : trouver une boucle d’autoconsommation collective, lire ses résultats, régler les hypothèses.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Ccircle cx='50' cy='50' r='26' fill='none' stroke='%23fff' stroke-width='9'/%3E%3Ccircle cx='50' cy='50' r='8' fill='%23f7b44c'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f3f4f6; --surface:#fff; --raised:#f9fafb; --line:#e4e7eb; --line-2:#cbd2d9;
+  --ink:#1f2933; --ink-2:#52606d; --ink-3:#66717d;
+  --accent:#2563eb; --accent-ink:#1a46b8; --accent-soft:#eaf1fe;
+  --prod:#f7b44c; --prod-ink:#9a5b00; --warn-bg:#fff7e6; --warn-ink:#8a4b00;
+  --sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans)}
+a{color:var(--accent-ink);text-underline-offset:2px}
+a:hover{color:var(--accent)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:16px;height:56px;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--ink);text-decoration:none}
+.mark{width:22px;height:22px;border-radius:6px;background:var(--accent);position:relative;flex:none}
+.mark::after{content:"";position:absolute;inset:5px;border:2.5px solid #fff;border-radius:50%}
+.bar .open{margin-left:auto;display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:8px;background:var(--accent);color:#fff;font-size:14px;font-weight:600;text-decoration:none}
+.bar .open:hover{background:#1d4fd8;color:#fff}
+.page{display:grid;grid-template-columns:220px minmax(0,680px);gap:48px;justify-content:center;padding:40px 24px 80px}
+nav.toc{position:sticky;top:96px;align-self:start;font-size:14px}
+nav.toc p{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--ink-3);letter-spacing:.02em}
+nav.toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--line)}
+nav.toc a{display:block;padding:4px 0 4px 14px;margin-left:-1px;border-left:2px solid transparent;color:var(--ink-2);text-decoration:none}
+nav.toc a:hover{color:var(--ink);border-left-color:var(--line-2)}
+main{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:44px 52px}
+h1{font-size:30px;line-height:1.2;margin:0 0 12px;letter-spacing:-.01em}
+.lede{font-size:18px;color:var(--ink-2);margin:0 0 8px;max-width:60ch}
+h2{font-size:21px;line-height:1.3;margin:48px 0 12px;padding-top:4px;scroll-margin-top:80px}
+h3{font-size:16px;margin:28px 0 6px}
+p,li{max-width:66ch}
+p{margin:0 0 14px}
+ul,ol{margin:0 0 16px;padding-left:22px}
+li{margin:0 0 6px}
+li::marker{color:var(--ink-3)}
+b,strong{font-weight:650}
+.ui{display:inline-block;padding:0 7px;border:1px solid var(--line-2);border-radius:6px;background:var(--raised);font-size:14px;font-weight:600;line-height:1.55;white-space:nowrap}
+.steps{counter-reset:s;list-style:none;padding:0;display:grid;gap:12px;margin:18px 0 8px}
+.steps li{counter-increment:s;position:relative;max-width:none;padding:14px 16px 14px 56px;border:1px solid var(--line);border-radius:10px;background:var(--raised);margin:0}
+.steps li::before{content:counter(s);position:absolute;left:16px;top:14px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+.steps b{display:block;margin-bottom:2px}
+dl.terms{display:grid;grid-template-columns:minmax(150px,auto) 1fr;gap:8px 20px;margin:12px 0 18px}
+dl.terms dt{font-weight:650}
+dl.terms dd{margin:0;color:var(--ink-2)}
+.note{border:1px solid #f3d9a4;background:var(--warn-bg);color:var(--warn-ink);padding:12px 16px;border-radius:8px;margin:16px 0;font-size:15px}
+.note p{margin:0}
+.contact{margin-top:52px;padding:22px 24px;border-radius:10px;background:var(--accent-soft);border:1px solid #c9dafd}
+.contact h2{margin:0 0 6px;padding:0}
+.contact p{margin:0}
+.contact a{font-weight:650;font-size:17px}
+footer{max-width:952px;margin:-48px auto 0;padding:0 24px 40px;font-size:13px;color:var(--ink-3)}
+@media (max-width:900px){
+  .page{grid-template-columns:minmax(0,1fr);gap:20px;padding:20px 12px 60px}
+  nav.toc{position:static}
+  main{padding:28px 22px}
+  h1{font-size:26px}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Simulateur d’ACC</a>
+  <a class="open" href="./">Ouvrir l’outil</a>
+</header>
+
+<div class="page">
+  <nav class="toc" aria-label="Sommaire">
+    <p>Sur cette page</p>
+    <ol>
+      <li><a href="#quoi">À quoi sert l’outil</a></li>
+      <li><a href="#demarrer">Démarrer en trois clics</a></li>
+      <li><a href="#lire">Lire une boucle</a></li>
+      <li><a href="#regler">Régler une boucle</a></li>
+      <li><a href="#oa">Sorties d’obligation d’achat</a></li>
+      <li><a href="#garder">Garder, comparer, partager</a></li>
+      <li><a href="#corriger">Corriger, signaler</a></li>
+      <li><a href="#limites">Ce que l’outil ne dit pas</a></li>
+      <li><a href="#sources">D’où viennent les données</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <h1>Prise en main</h1>
+    <p class="lede">Repérer où une opération d’autoconsommation collective tiendrait, autour d’un site, d’une installation solaire ou d’une adresse, et en estimer l’ordre de grandeur.</p>
+
+    <h2 id="quoi">À quoi sert l’outil</h2>
+    <p>L’<b>autoconsommation collective</b> (ACC) permet à des producteurs et des consommateurs proches de partager l’électricité solaire produite localement, demi-heure par demi-heure. Tous les participants doivent tenir dans un périmètre : <b>2 km</b> entre les deux plus éloignés en règle générale, <b>10 ou 20 km</b> sur dérogation.</p>
+    <p>L’outil croise, sur toute la France métropolitaine :</p>
+    <ul>
+      <li>les <b>installations photovoltaïques</b> repérées sur les images aériennes (base OpenPVMapper), avec leur puissance, leur orientation et l’année où elles apparaissent ;</li>
+      <li>les <b>consommateurs</b> recensés par Enedis : entreprises et services publics au-delà de 200 MWh par an ;</li>
+      <li>la <b>météo réelle</b> d’une année passée (2025), heure par heure.</li>
+    </ul>
+    <p>Pour un cercle donné, il calcule quelle part des besoins des consommateurs la production des toits du cercle aurait couverte, à la demi-heure, et ce que cela représenterait économiquement.</p>
+
+    <h2 id="demarrer">Démarrer en trois clics</h2>
+    <p>Trois points d’entrée, au choix, depuis la page d’accueil ou le menu <span class="ui">Explorer</span> :</p>
+    <ol class="steps">
+      <li><b>Partir d’un consommateur</b>Un lycée, une mairie, une zone d’activité… La liste se filtre par type (publics seulement), par potentiel, par commune. Un clic ouvre sa boucle.</li>
+      <li><b>Partir d’une installation</b>Les installations de 36 kWc et plus, filtrables par puissance, par part de production absorbable autour, et par <b>année de fin d’obligation d’achat</b>. Un clic ouvre la boucle centrée sur l’installation.</li>
+      <li><b>Partir d’une adresse ou d’un point</b>Tapez une adresse dans la barre de recherche, ou cliquez n’importe où sur la carte : un panneau liste les consommateurs et les installations du cercle autour, du plus proche au plus loin. Ouvrez la boucle centrée sur le point, ou celle de l’un d’eux.</li>
+    </ol>
+    <p>La taille du cercle se choisit en haut : <span class="ui">2 km</span> <span class="ui">10 km</span> <span class="ui">20 km</span>. Sur la carte, la couleur des points indique le potentiel déjà calculé pour cette taille, du plus clair (faible) au plus foncé (fort).</p>
+
+    <h2 id="lire">Lire une boucle</h2>
+    <p>Le panneau de gauche résume la boucle. Le grand chiffre est le <b>taux d’autoproduction</b> : la part des besoins des consommateurs couverte par la production locale, demi-heure par demi-heure. Pour une boucle ouverte depuis une installation, c’est le <b>taux d’autoconsommation</b> : la part de sa production absorbée sur place.</p>
+    <dl class="terms">
+      <dt>Partagé</dt><dd>L’énergie produite et consommée dans la boucle au même moment.</dd>
+      <dt>Consommation</dt><dd>Les besoins annuels des consommateurs retenus.</dd>
+      <dt>Production</dt><dd>Ce qu’auraient produit les installations comptées, avec une fourchette selon l’incertitude sur leur orientation et leur rendement.</dd>
+      <dt>Surplus injecté</dt><dd>La production qui ne trouve pas preneur dans la boucle et part sur le réseau.</dd>
+      <dt>Plafond annuel</dt><dd>Production divisée par consommation sur l’année : ce que l’on atteindrait si l’on pouvait tout stocker.</dd>
+    </dl>
+    <p>Les onglets détaillent :</p>
+    <ul>
+      <li><span class="ui">Participants</span> : chaque consommateur du cercle, sa consommation, sa distance, la part de ses besoins couverte. Cochez, décochez, ou cliquez directement sur les points de la carte.</li>
+      <li><span class="ui">Courbes</span> : mois par mois, journée type, et une carte de chaleur mois × heure de la couverture.</li>
+      <li><span class="ui">Économie</span> : économie des consommateurs, recettes des producteurs, coût de l’énergie, valeur actuelle nette, comparaison entre installations neuves et installations amorties.</li>
+      <li><span class="ui">Installations</span> : la liste des installations du cercle (puissance, production annuelle, année de première vue, fin d’obligation d’achat). Cliquez une ligne ou un toit sur la carte pour sa fiche.</li>
+    </ul>
+
+    <h2 id="regler">Régler une boucle</h2>
+    <dl class="terms">
+      <dt>Diamètre</dt><dd>Le curseur règle le cercle au mètre près, au-delà des trois tailles prédéfinies.</dd>
+      <dt>Production</dt><dd><b>Tous les toits</b> du cercle, les seules <b>sorties d’OA</b> (voir plus bas), ou l’<b>installation choisie</b> seule.</dd>
+      <dt>Taille</dt><dd>Par défaut, seules les installations de <b>36 kWc et plus</b> comptent, hors ombrières de parking : en dessous, ce sont surtout des toits de particuliers. Choisissez <span class="ui">Toutes</span> ou cochez <span class="ui">ombrières</span> pour les réintégrer ; dans l’onglet Installations, le lien « les compter aussi » fait de même.</dd>
+      <dt>Première vue</dt><dd>Ne garder que les installations apparues sur les images entre deux années.</dd>
+      <dt>Répartition</dt><dd><b>Dynamique</b> : chaque demi-heure, la production est partagée au prorata des consommations du moment (clé par défaut d’Enedis). <b>Statique</b> : parts fixes, au prorata des consommations annuelles.</dd>
+    </dl>
+    <p>Toutes les hypothèses de calcul (rendement, prix, coûts, plafond de puissance d’une opération…) se changent dans le menu <span class="ui">Hypothèses</span>, avec effet immédiat. Un badge signale celles que vous avez modifiées ; <span class="ui">Revenir au fichier</span> rétablit les valeurs d’origine.</p>
+    <p>Le bouton <span class="ui">‹</span> en haut du panneau ramène à l’étape précédente : la boucle d’avant, le point d’avant, ou la liste de l’explorateur avec ses filtres.</p>
+
+    <h2 id="oa">Sorties d’obligation d’achat</h2>
+    <p>Les installations raccordées avec un contrat d’obligation d’achat (OA) vendent leur production à un tarif garanti pendant <b>20 ans</b>. À la fin du contrat, elles sont souvent amorties : c’est un gisement intéressant pour l’ACC, à coût bas.</p>
+    <p>L’outil ne connaît pas la date de mise en service, mais l’<b>année de première vue</b> : celle de la première image aérienne où l’installation apparaît. C’est une borne haute : une installation vue en 2010 a été posée en 2010 ou avant. Son contrat finit donc <b>au plus tard</b> 20 ans après.</p>
+    <p>En mode <span class="ui">Sorties d’OA</span>, la boucle ne garde que les installations sorties de leur contrat à l’année de l’étude (2031 par défaut, donc vues au plus tard en 2011). L’onglet Économie compare alors ce que coûterait l’énergie avec des installations neuves et avec ces installations amorties, et le gain par rapport à la simple vente au marché.</p>
+    <div class="note"><p>L’estimation est prudente : les installations non datées sont écartées, et une installation posée avant 2011 mais photographiée plus tard n’est pas comptée.</p></div>
+
+    <h2 id="garder">Garder, comparer, partager</h2>
+    <ul>
+      <li><span class="ui">Garder</span> (en haut du panneau) met la boucle de côté, avec ses réglages ; le menu <span class="ui">Boucles gardées</span> les compare côte à côte et les rouvre.</li>
+      <li><span class="ui">Exporter</span> télécharge des fichiers CSV : indicateurs, participants, bilans mensuels, série à la demi-heure, hypothèses appliquées.</li>
+      <li><span class="ui">Copier le lien</span> (menu Exporter) donne une adresse qui rouvre exactement la même boucle, avec les mêmes réglages, chez la personne qui la reçoit.</li>
+    </ul>
+
+    <h2 id="corriger">Corriger, signaler</h2>
+    <p><b>Une installation est fausse ou manque ?</b> Dans l’onglet <span class="ui">Installations</span>, la carte passe en photo aérienne. Cliquez un toit pour corriger sa puissance ou son orientation, ou le marquer comme faux positif ; <span class="ui">Ajouter une installation</span> en crée une. Vos corrections s’appliquent à toutes vos boucles, et à elles seules.</p>
+    <p><b>Une opération d’ACC existe déjà sur un site ?</b> Dans la boucle d’un consommateur, dépliez « Opération d’ACC existante sur ce site ? » et indiquez si elle est en service ou en projet. Les signalements sont anonymes et visibles de tous sous forme de comptes.</p>
+
+    <h2 id="limites">Ce que l’outil ne dit pas</h2>
+    <ul>
+      <li>C’est un <b>ordre de grandeur</b>, pas une étude de faisabilité : ni stockage, ni pilotage, ni ombrage fin.</li>
+      <li>La consommation de chaque site suit une <b>courbe type</b> de son secteur, pas sa courbe réelle. Les ménages et petits professionnels ne sont pas comptés.</li>
+      <li>Les installations sont <b>détectées automatiquement</b> : environ trois sur quatre correspondent à de vrais panneaux, leur puissance est estimée et plutôt sous-estimée. Les centrales au sol ne figurent pas.</li>
+      <li>Les toits appartiennent à d’autres et leur production est souvent déjà vendue ou consommée : c’est un <b>gisement</b>, pas une ressource disponible.</li>
+      <li>Les règles de l’ACC (périmètre, plafond de puissance) sont des paramètres : à vérifier sur les textes en vigueur.</li>
+    </ul>
+
+    <h2 id="sources">D’où viennent les données</h2>
+    <p>Installations : OpenPVMapper (DeepPVMapper), version 2027.01. Consommation et courbes de charge : Enedis open data. Météo : réanalyse ERA5 via Open-Meteo. Géocodage et fonds de carte : IGN Géoplateforme. Noms des sites : OpenStreetMap. Le détail des méthodes et des hypothèses est dans la <a href="https://github.com/gabrielkasmi/acc-simulator/tree/main/docs">documentation du projet</a>, et le code est <a href="https://github.com/gabrielkasmi/acc-simulator">ouvert</a>.</p>
+
+    <section class="contact" id="contact" aria-labelledby="contact-h">
+      <h2 id="contact-h">Une question, une remarque ?</h2>
+      <p>Écrivez à <a href="mailto:gabriel.kasmi@deeppvmapper.fr">gabriel.kasmi@deeppvmapper.fr</a></p>
+    </section>
+  </main>
+</div>
+<footer>Simulateur d’ACC — outil indépendant, non affilié à RTE ni à Enedis.</footer>
+</body>
+</html>
