@@ -14,7 +14,6 @@ prévue ni en temps réel.
 config.toml          chemins et TOUS les paramètres de simulation (valeurs par défaut de l’application)
 sources/download.py  télécharge les données publiques dans sources/          (sources/README.md)
 backend/pipeline/    calcule frontend/data/ à partir de sources/              (run.py)
-backend/supabase/    tables des signalements d’ACC et des corrections d’installations (facultatif)
 frontend/            l’application : index.html, modules ES ; ses données dans frontend/data/
 docs/                technique.md (architecture, formats, modèle) · hypotheses.md (hypothèses, lecture économique)
 ```
@@ -83,12 +82,6 @@ python3 backend/pipeline/run.py bundle-sources    # sources/       → dist/acc-
 ```
 
 La seconde omet l’extrait OSM brut (4,5 Go) : seul `osm/public.geojsonseq` sert au calcul.
-
-## Facultatif : signalements et corrections partagés
-
-Sans base, les signalements d’opérations d’ACC et les corrections d’installations restent dans le navigateur. Pour les
-remonter, exécuter `backend/supabase/pv2_setup.sql` dans un projet Supabase et mettre son URL et sa clé publique dans
-`frontend/js/config.js` (`ACC_REPORTS`). Voir `docs/technique.md` §7.
 
 Données : Enedis, IGN, Open-Meteo (ERA5), © contributeurs OpenStreetMap, OpenPVMapper (ODbL). Indépendant, non affilié
 à RTE ni à Enedis.

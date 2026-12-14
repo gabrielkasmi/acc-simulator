@@ -151,7 +151,7 @@ export async function reverseAddress([lat, lon]){
   return f ? {label: f.properties.label, d: f.properties.distance} : null;
 }
 
-/* ---------- existing ACC operations, reported by visitors (backend/supabase/pv2_setup.sql) ---------- */
+/* ---------- existing ACC operations, reported by visitors (Supabase pv2_acc_reports, docs/technique.md §7) ---------- */
 export const siteRef = s => `${s.insee}|${s.addr}`;
 export const ACC = {ok: false, map: new Map()};
 let accP = null, sbc = null;
@@ -185,7 +185,7 @@ export async function accWrite(s, status, note, del){
   await loadAcc(true);
 }
 
-/* ---------- the visitor's own corrections of installations (backend/supabase/pv2_setup.sql, pv2_roof_edits) ----------
+/* ---------- the visitor's own corrections of installations (Supabase pv2_roof_edits, docs/technique.md §7) ----------
    Kept in localStorage (applied at once, even offline) and mirrored to Supabase under the visitor's anonymous id.
    key: '<lat>,<lon>' of a detected roof, or 'new:<uuid>' for an added one. */
 export const roofKey = x => `${x.lat.toFixed(6)},${x.lon.toFixed(6)}`;

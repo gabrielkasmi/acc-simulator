@@ -12,7 +12,6 @@ config.toml ──────────────┬───────�
               sources/download.py          backend/pipeline/run.py          frontend/ (page statique)
               télécharge les entrées  ──▶  calcule les données servies ──▶  lit data/*.json, data/roofs/,
               brutes dans sources/         dans frontend/data/              data/weather/ (aucun appel météo)
-backend/supabase/pv2_setup.sql : table des signalements d’ACC existantes (facultatif)
 ```
 
 - **Front** : une page statique, sans build (modules ES), servie par n’importe quel serveur HTTP. Conçue pour un
@@ -237,14 +236,14 @@ l’analyse d’un consommateur dans l’application redonne la valeur `ap` de l
 
 ## 7. Supabase : signalements d’ACC et corrections d’installations (facultatif)
 
-`backend/supabase/pv2_setup.sql` crée, dans un projet Supabase, la table `pv2_acc_reports` (un signalement par site
-et par visiteur anonyme, sous RLS) et la vue publique `pv2_acc_sites` (comptes seulement). À rejouer dans l’éditeur
-SQL du projet, avec « Allow anonymous sign-ins » activé. Puis renseigner `ACC_REPORTS` dans `frontend/js/config.js`
+Sans base, signalements et corrections restent dans le navigateur. Avec un projet Supabase (tables créées à part,
+script non publié dans ce dépôt) : la table `pv2_acc_reports` (un signalement par site
+et par visiteur anonyme, sous RLS) et la vue publique `pv2_acc_sites` (comptes seulement). Le projet doit avoir
+« Allow anonymous sign-ins » activé ; renseigner `ACC_REPORTS` dans `frontend/js/config.js`
 (URL et clé publique du projet) ; `null` masque la fonction. Clé d’un site : `<code INSEE>|<adresse Enedis>`.
 
-Le même script crée `pv2_roof_edits` : une correction par (installation, visiteur), privée (RLS sur `auth.uid()` :
-chacun ne lit et ne modifie que ses lignes ; le propriétaire du projet lit tout dans l’éditeur SQL, requêtes en fin
-de script). Colonnes : `roof_key` (`<lat>,<lon>` à 6 décimales d’une détection des tuiles `data/roofs/`, ou
+Et `pv2_roof_edits` : une correction par (installation, visiteur), privée (RLS sur `auth.uid()` :
+chacun ne lit et ne modifie que ses lignes ; le propriétaire du projet lit tout dans l’éditeur SQL). Colonnes : `roof_key` (`<lat>,<lon>` à 6 décimales d’une détection des tuiles `data/roofs/`, ou
 `new:<uuid>` pour un ajout), `action` (`edit`, `delete`, `add`), `lat`, `lon`, `kwp`, `tilt`, `az` (valeurs corrigées,
 `null` = valeur détectée), `detected` (valeurs détectées au moment de la correction, en JSON), `note`, dates.
 Limite : 500 nouvelles corrections par visiteur et par jour. La clé tient tant que les tuiles de toits viennent de la

@@ -4,7 +4,7 @@ export const CONFIG = {
   // OpenPVMapper detections API (Supabase REST). Used only for roofs when the local tiles (data/roofs/) are absent.
   SB: 'https://zelhliylrlktnasircwp.supabase.co/rest/v1',
   SB_KEY: 'sb_publishable_rKz4rtTA3hpRxPgN3C3yAg_bbT5iTBi',   // public publishable key
-  // Visitor reports of existing ACC operations (backend/supabase/pv2_setup.sql). Set to null to hide the feature.
+  // Visitor reports of existing ACC operations and roof corrections (Supabase, docs/technique.md §7). Set to null to hide the feature.
   // By default the same project as the detections; point it to your own project after replaying the SQL there.
   ACC_REPORTS: {url: 'https://zelhliylrlktnasircwp.supabase.co', key: 'sb_publishable_rKz4rtTA3hpRxPgN3C3yAg_bbT5iTBi'},
   SB_SDK: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm',

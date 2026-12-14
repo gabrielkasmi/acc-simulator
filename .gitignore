@@ -20,3 +20,6 @@ dist/
 # Design-tool state (Impeccable): mocks, caches, logs
 /.impeccable/
 frontend/.impeccable/hook.cache.json
+
+# Supabase setup script: kept locally, not published
+backend/supabase/
