@@ -53,6 +53,21 @@ dl.terms dt{font-weight:650}
 dl.terms dd{margin:0;color:var(--ink-2)}
 .note{border:1px solid #f3d9a4;background:var(--warn-bg);color:var(--warn-ink);padding:12px 16px;border-radius:8px;margin:16px 0;font-size:15px}
 .note p{margin:0}
+figure{margin:18px 0 22px}
+figure a{display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--raised)}
+figure a:hover{border-color:var(--line-2)}
+figure img{display:block;width:100%;height:auto}
+figcaption{margin-top:8px;font-size:13.5px;line-height:1.5;color:var(--ink-3);max-width:66ch}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin:18px 0 26px}
+.pair figure{margin:0}
+h3.ex{display:flex;align-items:baseline;gap:10px;font-size:18px;margin:40px 0 8px}
+h3.ex span{flex:none;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--accent-ink);background:var(--accent-soft);border-radius:999px;padding:2px 9px}
+ol.do{padding-left:22px}
+ol.do li{margin-bottom:8px}
+.key{border:1px solid var(--line);background:var(--raised);border-radius:10px;padding:16px 20px;margin:22px 0}
+.key p{margin:0 0 8px}
+.key ul{margin:0}
+@media (max-width:900px){.pair{grid-template-columns:1fr}}
 .contact{margin-top:52px;padding:22px 24px;border-radius:10px;background:var(--accent-soft);border:1px solid #c9dafd}
 .contact h2{margin:0 0 6px;padding:0}
 .contact p{margin:0}
@@ -78,6 +93,7 @@ footer{max-width:952px;margin:-48px auto 0;padding:0 24px 40px;font-size:13px;co
     <ol>
       <li><a href="#quoi">À quoi sert l’outil</a></li>
       <li><a href="#demarrer">Démarrer en trois clics</a></li>
+      <li><a href="#exemples">Premiers pas : trois exemples</a></li>
       <li><a href="#lire">Lire une boucle</a></li>
       <li><a href="#regler">Régler une boucle</a></li>
       <li><a href="#oa">Sorties d’obligation d’achat</a></li>
@@ -111,6 +127,72 @@ footer{max-width:952px;margin:-48px auto 0;padding:0 24px 40px;font-size:13px;co
       <li><b>Partir d’une adresse ou d’un point</b>Tapez une adresse dans la barre de recherche, ou cliquez n’importe où sur la carte : un panneau liste les consommateurs et les installations du cercle autour, du plus proche au plus loin. Ouvrez la boucle centrée sur le point, ou celle de l’un d’eux.</li>
     </ol>
     <p>La taille du cercle se choisit en haut : <span class="ui">2 km</span> <span class="ui">10 km</span> <span class="ui">20 km</span>. Sur la carte, la couleur des points indique le potentiel déjà calculé pour cette taille, du plus clair (faible) au plus foncé (fort).</p>
+
+    <h2 id="exemples">Premiers pas : trois exemples</h2>
+    <p>Trois façons d’aborder une boucle, sur des cas réels, avec les hypothèses par défaut. Elles montrent la logique de l’outil : le taux affiché dépend surtout de l’<b>équilibre</b> entre ce que les toits produisent et ce que les participants consomment, au même moment. Cliquez une image pour l’agrandir.</p>
+
+    <h3 class="ex"><span>1</span>Un lycée qui a trop de toits autour de lui</h3>
+    <ol class="do">
+      <li>Ouvrez <span class="ui">Explorer</span> › <span class="ui">Consommateurs</span>, choisissez <span class="ui">Publics</span> et tapez « lycée » dans le filtre. La liste est triée par potentiel : le pourcentage à droite est la part des besoins du site couverte par les toits de son cercle.</li>
+    </ol>
+    <figure><a href="img/guide/a1-explorer.webp" target="_blank" rel="noopener"><img src="img/guide/a1-explorer.webp" width="1600" height="1000" loading="lazy" alt="Explorateur des consommateurs filtré sur les lycées publics, triés par potentiel"></a><figcaption>1 417 consommateurs publics correspondent à « lycée ». En tête, le lycée des métiers Louis Couffignal, à Villeneuve-sur-Lot : 57 %.</figcaption></figure>
+    <ol class="do" start="2">
+      <li>Cliquez le premier. La boucle de 2 km couvre <b>55 %</b> des besoins de ses 2 consommateurs publics. Mais regardez les indicateurs : les toits produisent 3,4 GWh pour 746 MWh de consommation, et <b>88 % de la production repart sur le réseau</b>. Le plafond annuel, 454 %, le confirme : ici, ce n’est pas le soleil qui manque, ce sont les consommateurs.</li>
+    </ol>
+    <figure><a href="img/guide/a2-loop.webp" target="_blank" rel="noopener"><img src="img/guide/a2-loop.webp" width="1600" height="1000" loading="lazy" alt="Boucle de 2 km autour du lycée : 55 %, 2 consommateurs, 5 installations"></a><figcaption>Points bleus : les participants. Cercles blancs : les autres consommateurs du cercle, à ajouter d’un clic. Points orange : les toits solaires.</figcaption></figure>
+    <div class="pair">
+      <figure><a href="img/guide/a3-curves.webp" target="_blank" rel="noopener"><img src="img/guide/a3-curves.webp" width="1040" height="1150" loading="lazy" alt="Onglet Courbes : production mensuelle bien au-dessus de la consommation"></a><figcaption>Onglet Courbes : chaque mois, la production (orange) dépasse de loin la consommation (trait noir). La part partagée (bleu) est bornée par la consommation.</figcaption></figure>
+      <figure><a href="img/guide/a4-loop10.webp" target="_blank" rel="noopener"><img src="img/guide/a4-loop10.webp" width="1040" height="1080" loading="lazy" alt="La même boucle à 10 km : 39 %, 14 consommateurs, 2,4 GWh partagés"></a><figcaption>À 10 km : le taux baisse à 39 %, mais l’énergie partagée passe de 0,4 à 2,4 GWh, et la part injectée de 88 % à 30 %.</figcaption></figure>
+    </div>
+    <ol class="do" start="3">
+      <li>Passez la boucle à <span class="ui">10 km</span> (si une dérogation est envisageable). 14 consommateurs publics participent désormais : la boucle a été ouverte depuis la liste des publics, les 39 autres consommateurs du cercle restent en cercles blancs, à ajouter si besoin. Le cercle contient 10,2 MWc de toits ; la production est <b>ramenée au plafond de puissance d’une opération</b> (3 MWc par défaut, menu Hypothèses).</li>
+      <li>Le taux d’autoproduction baisse, mais <b>six fois plus d’énergie est partagée</b>. Ne lisez jamais le grand chiffre seul : regardez aussi l’énergie partagée et le surplus.</li>
+    </ol>
+
+    <h3 class="ex"><span>2</span>Une installation qui sort de son obligation d’achat</h3>
+    <ol class="do">
+      <li>Dans <span class="ui">Explorer</span> › <span class="ui">Installations</span>, cliquez « sorties d’ici 2031 » sous <b>Fin d’OA</b>. Il reste 3 908 installations de 36 kWc et plus (302 MWc) dont le contrat finit au plus tard en 2031. Le pourcentage à droite est la part de leur production que les consommateurs alentour pourraient absorber.</li>
+    </ol>
+    <figure><a href="img/guide/b1-explorer.webp" target="_blank" rel="noopener"><img src="img/guide/b1-explorer.webp" width="1600" height="1000" loading="lazy" alt="Explorateur des installations filtré sur les fins d’obligation d’achat d’ici 2031"></a><figcaption>Chaque ligne indique l’année de première vue et la fin d’OA qui s’en déduit. Les carrés foncés signalent une production bien absorbée.</figcaption></figure>
+    <ol class="do" start="2">
+      <li>Ouvrez l’installation de 1,1 MWc à Valence, vue dès 2010 : son contrat finit au plus tard en 2030. Dans sa boucle de 2 km, <b>13 consommateurs absorbent 100 % de sa production</b> (1,3 GWh par an), qui ne couvre pourtant que 8 % de leurs besoins. C’est le cas inverse du lycée : la demande est largement suffisante.</li>
+    </ol>
+    <figure><a href="img/guide/b2-loop.webp" target="_blank" rel="noopener"><img src="img/guide/b2-loop.webp" width="1600" height="1000" loading="lazy" alt="Boucle de 2 km autour d’une installation de 1,1 MWc à Valence : 100 % autoconsommé"></a><figcaption>En mode « Installation choisie », seule cette installation produit ; le grand chiffre devient le taux d’autoconsommation.</figcaption></figure>
+    <div class="pair">
+      <figure><a href="img/guide/b3-eco.webp" target="_blank" rel="noopener"><img src="img/guide/b3-eco.webp" width="1040" height="1640" loading="lazy" alt="Onglet Économie : comparaison installation neuve et amortie"></a><figcaption>Onglet Économie : amortie, l’installation produit à 26 €/MWh contre 73 €/MWh pour une neuve, et gagne 75 k€ par an de plus qu’en vendant au marché.</figcaption></figure>
+      <div>
+        <ol class="do" start="3">
+          <li>L’onglet <span class="ui">Économie</span> compare deux situations. <b>Neuve</b> : il faudrait investir et amortir sur 25 ans. <b>Amortie</b> : l’installation est déjà payée par son contrat d’OA, il reste une remise en état et l’exploitation sur 10 ans.</li>
+          <li>La dernière ligne est la plus parlante : le <b>gain annuel face à la vente au marché seule</b>, c’est-à-dire ce que le producteur gagne à vendre aux voisins plutôt qu’au prix du marché, une fois son contrat fini.</li>
+          <li>Tous ces prix et coûts sont des hypothèses par défaut : ajustez-les dans <span class="ui">Hypothèses</span> › Économie et › Sorties d’obligation d’achat.</li>
+        </ol>
+      </div>
+    </div>
+
+    <h3 class="ex"><span>3</span>Un centre-ville où les toits manquent</h3>
+    <ol class="do">
+      <li>Tapez une adresse dans la barre de recherche, par exemple « 1 place de la Comédie, Montpellier ». Un panneau liste ce que contient le cercle : 97 consommateurs (99 GWh par an) mais seulement 7 installations de 36 kWc et plus (449 kWc).</li>
+    </ol>
+    <figure><a href="img/guide/c1-place.webp" target="_blank" rel="noopener"><img src="img/guide/c1-place.webp" width="1600" height="1000" loading="lazy" alt="Vue autour d’une adresse à Montpellier : 97 consommateurs, 7 installations"></a><figcaption>La vue « autour d’un point » : les consommateurs et les installations du cercle, du plus proche au plus loin. Chacun ouvre sa propre boucle.</figcaption></figure>
+    <div class="pair">
+      <figure><a href="img/guide/c2-loop.webp" target="_blank" rel="noopener"><img src="img/guide/c2-loop.webp" width="1040" height="1000" loading="lazy" alt="Boucle centrée sur la place de la Comédie : 0,6 %"></a><figcaption>Toute la production est consommée sur place, mais elle ne couvre que 0,6 % des besoins.</figcaption></figure>
+      <div>
+        <ol class="do" start="2">
+          <li><span class="ui">Ouvrir la boucle centrée ici</span> : <b>0,6 %</b>. Rien n’est perdu, tout ce que produisent les toits est consommé, mais il y en a trop peu.</li>
+          <li>Dans un tissu urbain dense, la boucle passe par <b>de nouvelles installations</b>. Dans l’onglet <span class="ui">Installations</span>, <span class="ui">Ajouter une installation</span> permet de tester un toit (un parking, un équipement public) et de voir aussitôt ce qu’il changerait.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="key">
+      <p><b>À retenir</b></p>
+      <ul>
+        <li>Beaucoup de toits, peu de consommateurs (exemple 1) : élargissez le cercle ou ajoutez des participants ; le taux baisse, l’énergie partagée monte.</li>
+        <li>Une installation et beaucoup de demande (exemple 2) : toute la production trouve preneur ; la question devient économique, surtout en sortie d’OA.</li>
+        <li>Beaucoup de demande, peu de toits (exemple 3) : la boucle se construit avec de nouvelles installations.</li>
+        <li>Une fois une boucle intéressante trouvée : <span class="ui">Garder</span> pour la comparer à d’autres, <span class="ui">Copier le lien</span> pour la partager.</li>
+      </ul>
+    </div>
 
     <h2 id="lire">Lire une boucle</h2>
     <p>Le panneau de gauche résume la boucle. Le grand chiffre est le <b>taux d’autoproduction</b> : la part des besoins des consommateurs couverte par la production locale, demi-heure par demi-heure. Pour une boucle ouverte depuis une installation, c’est le <b>taux d’autoconsommation</b> : la part de sa production absorbée sur place.</p>
