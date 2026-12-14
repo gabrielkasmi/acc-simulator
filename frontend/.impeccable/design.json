@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T15:58:50.975810+00:00",
+  "title": "Design System: Simulateur d’ACC",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Loop Blue",
+        "tonalRamp": [
+          "#13338a",
+          "#1a46b8",
+          "#2563eb",
+          "#4a7fee",
+          "#7ea9f7",
+          "#b5cefc",
+          "#dbe7fe",
+          "#f5f8ff"
+        ]
+      },
+      "prod": {
+        "role": "secondary",
+        "displayName": "Production Amber",
+        "tonalRamp": [
+          "#5c3600",
+          "#9a5b00",
+          "#d98a0b",
+          "#f3ad3c",
+          "#f7b44c",
+          "#f9cf7f",
+          "#fdecc8",
+          "#fff8ea"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "tonalRamp": [
+          "#1f2933",
+          "#3e4c59",
+          "#52606d",
+          "#66717d",
+          "#9aa5b1",
+          "#cbd2d9",
+          "#e4e7eb",
+          "#f3f4f6"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Map Ground"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface"
+      },
+      "err-ink": {
+        "role": "error",
+        "displayName": "Error Red"
+      },
+      "warn-ink": {
+        "role": "warning",
+        "displayName": "Warning Brown"
+      }
+    },
+    "typographyMeta": {
+      "hero-figure": {
+        "displayName": "Hero figure",
+        "purpose": "The loop's headline rate, one per panel."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Loop and dialog titles."
+      },
+      "kpi": {
+        "displayName": "KPI",
+        "purpose": "Values in the KPI grid."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text."
+      },
+      "ui": {
+        "displayName": "UI",
+        "purpose": "Buttons, tabs, menus, labels."
+      },
+      "note": {
+        "displayName": "Note",
+        "purpose": "Explanations and method notes."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Secondary lines in lists and tables."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 1px 2px rgba(31,41,51,.06), 0 8px 24px rgba(31,41,51,.12)",
+        "purpose": "Panel, card, legend, basemap switch, status."
+      },
+      {
+        "name": "menu",
+        "value": "0 2px 4px rgba(31,41,51,.06), 0 16px 40px rgba(31,41,51,.16)",
+        "purpose": "Drop-down menus and dialog."
+      },
+      {
+        "name": "segment",
+        "value": "0 1px 2px rgba(31,41,51,.14)",
+        "purpose": "Selected segment."
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 3px #eaf1fe",
+        "purpose": "Focused inputs."
+      }
+    ],
+    "motion": [],
+    "breakpoints": [
+      {
+        "name": "min-desktop",
+        "value": "1200px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Default action.",
+      "html": "<button class=\"ds-btn\">Revenir au fichier</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid #cbd2d9;border-radius:8px;background:#fff;color:#1f2933;font:600 13px system-ui,sans-serif;cursor:pointer}.ds-btn:hover{border-color:#66717d}.ds-btn:focus-visible{outline:2px solid #2563eb;outline-offset:2px}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action of a form.",
+      "html": "<button class=\"ds-btn-primary\">Enregistrer</button>",
+      "css": ".ds-btn-primary{height:32px;padding:0 12px;border:1px solid #2563eb;border-radius:8px;background:#2563eb;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer}.ds-btn-primary:hover{background:#1d4fd8}.ds-btn-primary:focus-visible{outline:2px solid #2563eb;outline-offset:2px}"
+    },
+    {
+      "name": "Menu Button",
+      "kind": "nav",
+      "refersTo": "menu-button",
+      "description": "Top-bar menu trigger with count badge.",
+      "html": "<button class=\"ds-mbtn\" aria-expanded=\"true\">Hypothèses <span class=\"ds-badge\">1</span></button>",
+      "css": ".ds-mbtn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 10px;border:0;border-radius:8px;background:none;color:#1f2933;font:600 14px system-ui,sans-serif;cursor:pointer}.ds-mbtn:hover{background:#f3f4f6}.ds-mbtn[aria-expanded=true]{background:#eaf1fe;color:#1a46b8}.ds-badge{min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#2563eb;color:#fff;font-size:11.5px;display:inline-grid;place-items:center}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "custom",
+      "refersTo": "segmented",
+      "description": "Exclusive choice: loop size, mode, key, basemap.",
+      "html": "<div class=\"ds-seg\"><button aria-pressed=\"true\">2 km</button><button aria-pressed=\"false\">10 km</button><button aria-pressed=\"false\">20 km</button></div>",
+      "css": ".ds-seg{display:inline-flex;background:#f3f4f6;border-radius:8px;padding:3px;gap:2px}.ds-seg button{border:0;background:none;padding:5px 11px;border-radius:6px;font:600 13px system-ui,sans-serif;color:#52606d;cursor:pointer}.ds-seg button:hover{color:#1f2933}.ds-seg button[aria-pressed=true]{background:#fff;color:#1f2933;box-shadow:0 1px 2px rgba(31,41,51,.14)}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Text filter or search.",
+      "html": "<input class=\"ds-input\" placeholder=\"Filtrer : nom, commune, secteur…\">",
+      "css": ".ds-input{width:280px;height:34px;border:1px solid #cbd2d9;border-radius:8px;padding:0 10px;background:#fff;font:14px system-ui,sans-serif;color:#1f2933}.ds-input:focus{outline:0;border-color:#2563eb;box-shadow:0 0 0 3px #eaf1fe}"
+    },
+    {
+      "name": "Loop Panel Hero",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Headline rate and plain-language caption at the top of the loop panel.",
+      "html": "<div class=\"ds-panel\"><h2>Centre de rétention administrative</h2><div class=\"ds-hero\"><b>13<small>%</small></b><p>des besoins de <strong>10 consommateurs</strong> couverts demi-heure par demi-heure, météo 2025.</p></div></div>",
+      "css": ".ds-panel{width:480px;background:#fff;border-radius:12px;padding:18px;box-shadow:0 1px 2px rgba(31,41,51,.06),0 8px 24px rgba(31,41,51,.12);font:14px/1.45 system-ui,sans-serif;color:#1f2933}.ds-panel h2{margin:0 0 12px;font-size:17px}.ds-hero{display:flex;gap:14px;align-items:center}.ds-hero b{font-size:44px;line-height:1;color:#1a46b8;font-variant-numeric:tabular-nums}.ds-hero small{font-size:20px}.ds-hero p{margin:0;font-size:13px;color:#52606d}.ds-hero strong{color:#1f2933}"
+    },
+    {
+      "name": "KPI Cell",
+      "kind": "card",
+      "refersTo": "kpi",
+      "description": "Labelled value with series key and one explanatory line.",
+      "html": "<div class=\"ds-kpi\"><dt><i></i>Partagé</dt><dd>3,6 GWh</dd><small>100 % de la production</small></div>",
+      "css": ".ds-kpi{padding:12px 14px;border:1px solid #e4e7eb;border-radius:8px;width:170px;font-family:system-ui,sans-serif}.ds-kpi dt{font-size:12.5px;color:#52606d;display:flex;gap:6px;align-items:center}.ds-kpi i{width:10px;height:10px;background:#2563eb;border-radius:2px}.ds-kpi dd{margin:2px 0;font:700 18px system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1f2933}.ds-kpi small{font-size:12px;color:#52606d}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The map is the page",
+    "overview": "A sober light map tool for a researcher: the map owns the screen, menus drop from the top bar and one foldable panel holds the open loop. Blue marks the loop and what it shares, amber marks solar production; every number is tabular, explicit about its unit and its hypotheses, and presented as an estimate.",
+    "keyCharacteristics": [
+      "Map full bleed, overlays floating 12 px in",
+      "One blue accent, amber for production only",
+      "System sans, tabular numerals",
+      "Menus, never a fixed side column",
+      "French plain-language captions next to every figure"
+    ],
+    "rules": [
+      {
+        "name": "The Two Signals Rule",
+        "body": "Blue = loop and sharing; amber = production; nothing else carries meaning except warning and error.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every number uses tabular figures and French formatting with explicit units.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep overlays floating over the map",
+      "Do state units, year and hypotheses next to figures",
+      "Do keep series colours identical in charts and on the map",
+      "Do use standard controls and native dialogs"
+    ],
+    "donts": [
+      "Don't add a fixed right-hand column",
+      "Don't put eyebrows or kickers above headings",
+      "Don't use reading text below 12 px or contrast below 4.5:1",
+      "Don't present an estimate as a measurement"
+    ]
+  }
+}

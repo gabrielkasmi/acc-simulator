@@ -1,0 +1,135 @@
+# Simulateur d’ACC (acc-simulator) — single configuration file.
+#
+# Read by sources/download.py (what to download, where) and backend/pipeline/run.py (where the inputs are, every
+# simulation parameter). The pipeline copies the parameter sections into frontend/data/params.json, so the app starts
+# with exactly the values used for the precomputed figures (and lets you change them live).
+#
+# Relative paths are relative to this file. Every input path under [inputs] is relative to [paths].sources unless it
+# is absolute. So both ways of getting the data work with no edit:
+#   - run `python3 sources/download.py`        → files land in sources/ at the paths below;
+#   - unzip the data archive into sources/      → same paths.
+# To use files elsewhere on disk, give an absolute path (or copy this file, edit it, and pass --config).
+
+[paths]
+sources = "sources"              # raw inputs (not in git)
+work = "backend/work"            # intermediate outputs of the pipeline (not in git)
+frontend_data = "frontend/data"  # what the app serves (generated; not in git)
+export_weather = true            # also copy the ERA5 cells to frontend/data/weather/ (≈ 90 MB): the app then works without Open-Meteo for the year view
+export_roofs = true              # also write the detections as binary tiles per 0.5° cell to frontend/data/roofs/ (≈ 25 MB): loops load locally
+
+[inputs]
+enedis_consumption = "enedis/consumption.json"   # annual consumption by address (download step: enedis)
+geocode_address = "geocoding/geo_address.csv"    # IGN batch geocoding, address index (step: geocode)
+geocode_poi = "geocoding/geo_poi.csv"            # IGN batch geocoding, POI index, second pass (step: geocode)
+osm_pbf = "osm/france-latest.osm.pbf"            # Geofabrik France extract, ~4.5 GB (step: osm)
+osm_features = "osm/public.geojsonseq"           # named facilities filtered from it with osmium (step: osm)
+curves_dir = "curves"                            # Enedis load curves (step: curves)
+weather_dir = "weather"                          # ERA5 hourly, one JSON per 0.5° cell (step: weather)
+pv_release = "pv-release/full.parquet"           # OpenPVMapper release (step: pv)
+
+# ───────────────────────────── downloads ─────────────────────────────
+[download]
+enedis_dataset = "https://opendata.enedis.fr/data-fair/api/v1/datasets/qjl5f5v2mfxajth6gk2t8u7h"
+enedis_aggregates = "https://opendata.enedis.fr/data-fair/api/v1/datasets/qv06h4-7xdk73qxiknagvnqm"
+# Enedis experimental synthetic curves ("courbes de charge fictives"): catalogue + one dataset per NAF code.
+enedis_synthetic_catalogue = "https://opendata.enedis.fr/data-fair/api/v1/datasets/wyjd0o0r0224fmr1mygnt8e7"
+enedis_synthetic = { "8411" = "https://opendata.enedis.fr/data-fair/api/v1/datasets/spy4z-y5x9gcnbl9y8rfl-h9", "3600" = "https://opendata.enedis.fr/data-fair/api/v1/datasets/s9ku7yr90mzmhsebkyomf5p3" }
+synthetic_top_n = 100            # the N largest synthetic curves averaged per NAF code
+geocoder_csv = "https://data.geopf.fr/geocodage/search/csv"
+geocode_chunk = 10000            # rows per batch request (the service caps file size)
+osm_pbf_url = "https://download.geofabrik.de/europe/france-latest.osm.pbf"
+pv_release_url = "https://huggingface.co/datasets/gabrielkasmi/openpvmapper/resolve/main/data/full.parquet"
+weather_api = "https://archive-api.open-meteo.com/v1/archive"
+weather_per_request = 5          # locations per Open-Meteo call
+weather_pause_s = 120            # pause between calls (free tier: a year of hourly data ≈ 26 calls per location)
+
+# ───────────────────────────── scope ─────────────────────────────
+[scope]
+year = 2025                      # Enedis consumption year AND weather year (they are set against each other)
+min_mwh = 200                    # consumers: addresses above this yearly consumption (2025: >50 → 316k, >200 → 110k, >500 → 43k)
+naf = []                         # NAF divisions to keep (2 digits); empty = all sectors
+departments = []                 # restrict the computation (e.g. ["34", "69"] for a quick test); empty = all of France
+
+# ───────────────────────────── consumers ─────────────────────────────
+[consumers]
+# "Public-leaning" divisions: the app's "public" filter. NAF 85/86/87/93 also contain private actors.
+public_naf = ["84", "85", "86", "87", "88", "91", "93", "36", "37", "38"]
+geocode_min_score = 0.4          # below: try the POI index
+poi_min_score = 0.5
+poi_prefer_score = 0.7           # a POI geocode replaces a street-level address geocode above this score
+match_radius_m = { housenumber = 150, street = 350, locality = 500, poi = 250 }
+big_site_mwh = 5000              # above: search OSM 1.8× further, a health site must be a hospital
+big_site_radius_factor = 1.8
+
+# ───────────────────────────── load curves ─────────────────────────────
+[load]
+# Each consumer's yearly total is spread along a load shape (typical day per month × weekday/Saturday/Sunday-holiday ×
+# half-hour). Shape = Enedis measured national aggregate of its sector (tertiary / industry / agriculture) in the power
+# range of one meter, or a sector synthetic curve for town halls (NAF 84.11) and water supply (NAF 36).
+load_factor = 0.35               # subscribed kVA ≈ yearly kWh per meter / 8760 / load_factor (sets the power range)
+power_ranges_kva = [120, 250, 1000, 2000]   # Enedis ranges P1 ]36-120] P2 ]120-250] P4 ]250-1000] P5 ]1000-2000] P6 >2000
+synthetic_for_townhalls = true   # NAF 84 matched to a town hall / public building → curve "A" (NAF 84.11)
+synthetic_for_water = true       # NAF 36 → curve "W" (NAF 36.00)
+
+# ───────────────────────────── PV model (shared by pipeline and app) ─────────────────────────────
+[pv]
+pr = 0.80                        # performance ratio (all losses except temperature)
+temperature_correction = true
+gamma = -0.004                   # power temperature coefficient, 1/°C (pvwatts)
+faiman_u0 = 25.0                 # W/m²/K   (pvlib.temperature.faiman)
+faiman_u1 = 6.84                 # W·s/m³/K
+albedo = 0.2
+rb_max = 8                       # cap of the beam transposition ratio at grazing sun
+substeps = 12                    # sun positions per hour (5 min)
+area_per_kwp = 6.0               # m² of panel per kWp, used when a detection has no kWp
+default_tilt = 30                # detections without orientation
+default_azimuth = 180            # degrees from north (180 = south)
+tilt_edges = [15, 30]            # orientation classes: 8 azimuth sectors × tilt classes split at these edges
+orientation = "detected"         # "detected" (orientation classes) or "fixed" (one tilt/azimuth for every roof)
+fixed_tilt = 30
+fixed_azimuth = 180
+exclude_removed = true           # keep the release's default view: drop rows with validated = false (removed, ground-mounted plants)
+min_confidence = 0               # also drop rows below this confidence (0.5 → 87 % precision, 0.9 → 95 %; 0 = default view, 77 %)
+min_roof_kwp = 36                # loops count the installations of at least this capacity (≤ 36 kWc: mostly households); the app can bring the small ones back in a loop
+include_canopies = false         # count car-park and other canopies in the loops (the app can switch them on)
+
+[envelope]                       # uncertainty band: 9 orientation scenarios × PR ± dpr
+dtilt = 15
+dazimuth = 45
+dpr = 0.05
+
+# ───────────────────────────── collective self-consumption (ACC) ─────────────────────────────
+[acc]
+loops_km = [2, 10, 20]           # max distance between the two most distant participants (rule; exemptions). Circle diameter.
+max_power_kwc = 3000             # cumulated PV capacity cap of one operation (metropolitan France; check current rules)
+cap_production = true            # scale a loop's rooftop output down to max_power_kwc when the circle holds more (gross potential otherwise)
+allocation = "dynamic"           # sharing key: "dynamic" = pro rata of each consumer's half-hourly consumption (Enedis default)
+potential_high = 40              # self-sufficiency % above which a site is "high potential"
+potential_medium = 20
+
+[plants]                         # production-side entry point: large detected installations
+min_kwp = 36                     # an installation of at least this capacity is listed (with its loop potentials) in the explorer
+ac_high = 80                     # share of a plant's output absorbed by the loop's consumers: "high" from this %
+ac_medium = 50
+
+# ───────────────────────────── economics (app only; hypotheses, edit freely) ─────────────────────────────
+[economics]
+supply_price_eur_mwh = 150       # what a consumer pays per MWh today for the energy it would replace (HT, energy + variable grid & taxes)
+acc_price_eur_mwh = 100          # price of the ACC kWh paid by consumers to the producer(s) (PMO contract)
+surplus_price_eur_mwh = 40       # value of the non-shared surplus sold to the grid
+capex_eur_kwc = 1000             # new rooftop installation, 100–500 kWc
+opex_pct_capex = 1.5             # % of capex per year
+lifetime_years = 25
+discount_rate_pct = 4.0
+degradation_pct_year = 0.5
+pmo_cost_eur_year = 3000         # running the operation (PMO, metering data, contracts)
+turpe_acc_eur_mwh = 0            # specific grid tariff on the self-consumed flows, if the operation opts into it
+
+[oa]                             # installations leaving their feed-in contract (sortie d'obligation d'achat, OA)
+# The 'Sorties d'OA' mode keeps the roofs first seen on imagery (first_seen, an upper bound of commissioning) by
+# horizon_year − contract_years; undated roofs are left out.
+horizon_year = 2031              # year of the study
+contract_years = 20              # length of the feed-in contracts
+refurb_eur_kwc = 100             # one-off overhaul at contract exit (inverters, checks), €/kWc
+opex_eur_kwc_year = 15           # yearly running cost of an amortized installation (maintenance, insurance, metering), €/kWc
+remaining_years = 10             # remaining life after the contract

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulateur d’ACC</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Ccircle cx='50' cy='50' r='26' fill='none' stroke='%23fff' stroke-width='9'/%3E%3Ccircle cx='50' cy='50' r='8' fill='%23f7b44c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="./" aria-label="Simulateur d’ACC, accueil"><span class="mark" aria-hidden="true"></span>Simulateur d’ACC</a>
+  <div class="search" role="search">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <label class="sr" for="q">Commune, adresse, consommateur</label>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Commune, adresse, site…" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
+    <ul class="sugg" id="sugg" role="listbox" hidden></ul>
+  </div>
+  <div class="loopsize" title="Distance maximale entre les deux participants les plus éloignés : 2 km en règle générale, 10 ou 20 km sur dérogation. Le cercle d’une boucle a ce diamètre.">
+    <span>Boucle</span><div class="seg" id="loop-seg" role="group" aria-label="Taille de boucle"></div>
+  </div>
+  <nav class="menus" aria-label="Menus">
+    <button class="mbtn" id="btn-explore" type="button" aria-expanded="false" aria-controls="explore"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Explorer</button>
+    <button class="mbtn" id="btn-params" type="button" aria-expanded="false" aria-controls="params"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Hypothèses<span class="badge" id="p-badge" hidden></span></button>
+    <button class="mbtn" id="btn-kept" type="button" aria-expanded="false" aria-controls="kept"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Boucles gardées<span class="badge" id="kept-n" hidden></span></button>
+    <button class="mbtn" id="btn-export" type="button" aria-expanded="false" aria-controls="export"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Exporter</button>
+    <button class="ibtn" id="btn-about" type="button" aria-label="À propos et limites"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
+  </nav>
+</header>
+
+<main class="stage">
+  <div id="map" role="application" aria-label="Carte"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="seg basemap" id="basemap" role="group" aria-label="Fond de carte"><button type="button" data-b="plan" aria-pressed="true">Plan</button><button type="button" data-b="photo" aria-pressed="false">Photo IGN</button></div>
+
+  <!-- Menu: explorer (two entry points) -->
+  <section class="menu m-left" id="explore" hidden aria-label="Explorer">
+    <div class="mhead">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-cons" aria-selected="true" aria-controls="pane-cons">Consommateurs <small id="tab-cons-n"></small></button>
+        <button type="button" role="tab" id="tab-prod" aria-selected="false" aria-controls="pane-prod">Installations <small id="tab-prod-n"></small></button>
+      </div>
+      <button class="ibtn" type="button" data-close aria-label="Fermer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <section class="pane" id="pane-cons" role="tabpanel" aria-labelledby="tab-cons">
+      <div class="filters">
+        <div class="frow"><span class="fl">Périmètre</span><div class="seg sm" id="c-scope"><button type="button" data-v="all">Tous</button><button type="button" data-v="pub">Publics</button></div></div>
+        <div class="frow"><span class="fl">Secteur</span><div class="chips" id="c-sector"></div></div>
+        <div class="frow"><span class="fl">Conso. min.</span><div class="rng"><input type="range" id="c-min" min="0" max="1000" step="1" aria-label="Consommation minimale"><output class="tnum" id="c-min-v"></output></div></div>
+        <div class="frow"><span class="fl">Potentiel</span><div class="seg sm" id="c-ind"><button type="button" data-v="ap" title="Part des besoins du site seul couverte par les toits de son cercle">Site seul</button><button type="button" data-v="lp" title="Part des besoins de tous les consommateurs du cercle couverte par les toits">Boucle entière</button></div></div>
+        <div class="frow"><span class="fl"></span><div class="chips" id="c-pot"></div></div>
+      </div>
+      <div class="listbar"><input class="find" id="c-q" type="search" autocomplete="off" spellcheck="false" placeholder="Filtrer : nom, commune, secteur…" aria-label="Filtrer les consommateurs">
+        <select id="c-sort" aria-label="Trier"><option value="ind">Par potentiel</option><option value="mwh">Par consommation</option><option value="name">Par nom</option></select></div>
+      <p class="count tnum" id="c-count"></p>
+      <ul class="rows" id="c-list"></ul>
+      <button class="more" id="c-more" type="button" hidden></button>
+    </section>
+    <section class="pane" id="pane-prod" role="tabpanel" aria-labelledby="tab-prod" hidden>
+      <div class="filters">
+        <div class="frow"><span class="fl">Puissance min.</span><div class="rng"><input type="range" id="p-min" min="0" max="1000" step="1" aria-label="Puissance minimale"><output class="tnum" id="p-min-v"></output></div></div>
+        <div class="frow"><span class="fl"></span><label class="check"><input type="checkbox" id="p-cap" checked><span>Sous le plafond de puissance d’une opération</span></label></div>
+        <div class="frow"><span class="fl"></span><label class="check"><input type="checkbox" id="p-canopy"><span>Ombrières (parkings) comprises</span></label></div>
+        <div class="frow"><span class="fl">Part absorbée</span><div class="chips" id="p-pot"></div></div>
+        <div class="frow"><span class="fl">Fin d’OA</span><div class="yin"><input class="yn tnum" id="p-x0" type="number" inputmode="numeric" step="1" aria-label="Fin d’obligation d’achat à partir de"><span aria-hidden="true">–</span><input class="yn tnum" id="p-x1" type="number" inputmode="numeric" step="1" aria-label="Fin d’obligation d’achat jusqu’à"><label class="check"><input type="checkbox" id="p-xu" checked><span>non datées</span></label><button class="linkb" id="p-xoa" type="button"></button></div></div>
+        <p class="fhint" id="p-xhint"></p>
+      </div>
+      <div class="listbar"><input class="find" id="p-q" type="search" autocomplete="off" spellcheck="false" placeholder="Filtrer : commune, code INSEE…" aria-label="Filtrer les installations">
+        <select id="p-sort" aria-label="Trier"><option value="kwp">Par puissance</option><option value="ac">Par part absorbée</option><option value="cov">Par couverture</option><option value="exit">Par fin d’OA</option></select></div>
+      <p class="count tnum" id="p-count"></p>
+      <ul class="rows" id="p-list"></ul>
+      <button class="more" id="p-more" type="button" hidden></button>
+    </section>
+  </section>
+
+  <!-- Menu: hypotheses -->
+  <section class="menu m-right wide" id="params" hidden aria-label="Hypothèses de simulation">
+    <div class="mhead"><h2>Hypothèses</h2><button class="btn sm" id="p-reset" type="button">Revenir au fichier</button><button class="ibtn" type="button" id="p-close" data-close aria-label="Fermer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="mnote">Recalcul en direct de la boucle ouverte. Couleurs de la carte et classements des listes : valeurs du fichier <code>config.toml</code>.</p>
+    <div class="pnav" id="params-nav"></div>
+    <div class="pbody" id="params-body"></div>
+  </section>
+
+  <!-- Menu: kept loops -->
+  <section class="menu m-right xwide" id="kept" hidden aria-label="Boucles gardées">
+    <div class="mhead"><h2>Boucles gardées</h2><button class="btn sm" id="kept-csv" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>CSV</button><button class="btn sm ghost" id="kept-clear" type="button">Tout retirer</button><button class="ibtn" type="button" data-close aria-label="Fermer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="mnote" id="kept-note">Chaque boucle garde ses hypothèses au moment où elle a été gardée. Cliquez une ligne pour la rouvrir.</p>
+    <div class="tbl"><table class="grid" id="kept-table"></table></div>
+    <p class="empty" id="kept-empty">Aucune boucle gardée. Ouvrez une boucle puis « Garder ».</p>
+  </section>
+
+  <!-- Menu: export -->
+  <section class="menu m-right" id="export" hidden aria-label="Exporter">
+    <div class="mhead"><h2>Exporter la boucle ouverte</h2><button class="ibtn" type="button" data-close aria-label="Fermer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="xlist" id="x-list">
+      <button type="button" data-x="summary"><b>Indicateurs</b><small>Une ligne : taux, énergies, puissance, économie</small></button>
+      <button type="button" data-x="participants"><b>Participants</b><small>Consommateurs du cercle, inclus ou non, couverture</small></button>
+      <button type="button" data-x="monthly"><b>Séries mensuelles</b><small>Production, partagé, consommation (kWh)</small></button>
+      <button type="button" data-x="half"><b>Série à la demi-heure</b><small>17 520 lignes, heure de Paris</small></button>
+      <button type="button" data-x="params"><b>Hypothèses utilisées</b><small>Tous les paramètres, valeur et valeur du fichier</small></button>
+    </div>
+    <div class="share"><button class="btn" id="x-share" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Copier le lien de cette boucle</button><span class="mnote" id="x-msg" role="status"></span></div>
+    <p class="empty" id="x-empty">Ouvrez une boucle pour l’exporter.</p>
+  </section>
+
+  <!-- Welcome card (no loop open) -->
+  <aside class="card" id="r-empty">
+    <h1>Où une boucle d’autoconsommation collective tiendrait-elle ?</h1>
+    <p>Production photovoltaïque passée (météo <span id="w-year">2025</span>) des toits détectés, contre la consommation des entreprises et services recensés par Enedis, à la demi-heure.</p>
+    <div class="entries">
+      <button type="button" class="entry" data-open="cons"><b>Partir d’un consommateur</b><small>Un site, puis les toits et les autres consommateurs de sa boucle</small></button>
+      <button type="button" class="entry" data-open="prod"><b>Partir d’une installation</b><small>Une installation de 36 kWc et plus, puis les consommateurs qui absorbent sa production</small></button>
+      <button type="button" class="entry" id="e-place"><b>Partir d’une adresse ou d’un point</b><small>Cherchez une adresse en haut, ou cliquez sur la carte : consommateurs et installations autour</small></button>
+    </div>
+    <dl class="stats" id="stats"></dl>
+  </aside>
+
+  <!-- Around a place: an address or a point of the map, both kinds of entry -->
+  <aside class="panel place" id="r-place" hidden aria-labelledby="pl-title">
+    <div class="phead">
+      <button class="back" id="pl-back" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span id="pl-back-t">Explorer</span></button>
+      <div class="ptitle"><h2 id="pl-title"></h2><p class="where" id="pl-where"></p></div>
+      <div class="pact"><button class="ibtn" id="pl-close" type="button" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    </div>
+    <div class="plhead">
+      <button class="btn primary" id="pl-loop" type="button">Ouvrir la boucle centrée ici</button>
+      <p class="note" id="pl-sum"></p>
+    </div>
+    <div class="pscroll">
+      <h3 class="ph">Consommateurs <span class="tnum" id="pl-cn"></span></h3>
+      <ul class="rows" id="pl-cons"></ul>
+      <h3 class="ph">Installations <span class="tnum" id="pl-pn"></span></h3>
+      <ul class="rows" id="pl-plants"></ul>
+    </div>
+  </aside>
+
+  <!-- Loop analysis -->
+  <aside class="panel" id="r-loop" hidden aria-labelledby="l-title">
+    <div class="phead">
+      <button class="back" id="l-back" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span id="l-back-t">Explorer</span></button>
+      <div class="ptitle"><h2 id="l-title"></h2><p class="where" id="l-where"></p></div>
+      <div class="pact">
+        <button class="btn sm" id="l-keep" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/><path d="M12 7v6M9 10h6"/></svg>Garder</button>
+        <button class="ibtn" id="l-collapse" type="button" aria-expanded="true" aria-label="Replier le panneau"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button class="ibtn" id="l-close" type="button" aria-label="Fermer la boucle"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+    </div>
+    <div class="pfold" id="l-fold">
+      <div class="hero"><p class="hero-num tnum"><span id="l-ap">–</span><small>%</small></p><p class="hero-cap" id="l-cap"></p></div>
+      <div class="tabs ptabs" role="tablist">
+        <button type="button" role="tab" id="lt-syn" aria-selected="true" aria-controls="lp-syn">Synthèse</button>
+        <button type="button" role="tab" id="lt-cons" aria-selected="false" aria-controls="lp-cons">Participants <small id="l-ccount"></small></button>
+        <button type="button" role="tab" id="lt-curves" aria-selected="false" aria-controls="lp-curves">Courbes</button>
+        <button type="button" role="tab" id="lt-eco" aria-selected="false" aria-controls="lp-eco">Économie</button>
+        <button type="button" role="tab" id="lt-inst" aria-selected="false" aria-controls="lp-inst">Installations <span class="n tnum" id="l-ecount"></span></button>
+      </div>
+      <div class="pscroll">
+        <section class="lpane" id="lp-syn" role="tabpanel" aria-labelledby="lt-syn">
+          <dl class="kpis">
+            <div><dt><i class="key use"></i>Partagé</dt><dd class="tnum" id="k-use">–</dd><small class="tnum" id="k-ac"></small></div>
+            <div><dt><i class="key need"></i>Consommation</dt><dd class="tnum" id="k-need">–</dd><small class="tnum" id="k-ncons"></small></div>
+            <div><dt><i class="key prod"></i>Production</dt><dd class="tnum" id="k-prod">–</dd><small class="tnum" id="k-range"></small></div>
+            <div><dt>Puissance</dt><dd class="tnum" id="k-kwc">–</dd><small class="tnum" id="k-roofs"></small></div>
+            <div><dt>Surplus injecté</dt><dd class="tnum" id="k-sur">–</dd><small class="tnum" id="k-sur2"></small></div>
+            <div><dt>Plafond annuel</dt><dd class="tnum" id="k-ceil">–</dd><small>production / consommation, heures ignorées</small></div>
+          </dl>
+          <p class="warn" id="l-warn" hidden></p>
+          <div class="ctrls">
+            <div class="frow"><span class="fl">Diamètre</span><div class="rng"><input id="l-diam" type="range" min="0" max="1000" step="1" aria-label="Diamètre de la boucle"><output class="tnum" id="l-diam-v"></output></div></div>
+            <div class="frow"><span class="fl">Production</span><div class="seg sm" id="l-prodmode"><button type="button" data-v="all">Tous les toits</button><button type="button" data-v="oa">Sorties d’OA</button><button type="button" data-v="plant">Installation choisie</button></div></div>
+            <div class="frow" id="l-szrow"><span class="fl">Taille</span><div class="yin"><div class="seg sm" id="l-size"><button type="button" data-v="0">Toutes</button><button type="button" data-v="9">9 kWc et +</button><button type="button" data-v="36">36 kWc et +</button><button type="button" data-v="100">100 kWc et +</button></div><label class="check"><input type="checkbox" id="l-canopy"><span>ombrières</span></label></div></div>
+            <div class="frow top" id="l-yrow"><span class="fl">Première vue</span><div class="yrs">
+              <div class="yin"><input class="yn tnum" id="l-y0" type="number" inputmode="numeric" step="1" aria-label="Vus pour la première fois à partir de"><span aria-hidden="true">–</span><input class="yn tnum" id="l-y1" type="number" inputmode="numeric" step="1" aria-label="Vus pour la première fois jusqu’à"><label class="check"><input type="checkbox" id="l-yu" checked><span>non datés</span></label><button class="linkb" id="l-yall" type="button" hidden>toutes les années</button></div>
+              <div class="ych"><canvas id="ch-years" role="img" aria-label="Puissance du cercle par année de première vue"></canvas></div>
+              <small class="yhint" id="l-yhint"></small>
+            </div></div>
+            <div class="frow"><span class="fl">Répartition</span><div class="seg sm" id="l-alloc"><button type="button" data-v="dynamic">Dynamique</button><button type="button" data-v="static">Statique</button></div></div>
+          </div>
+          <p class="changed" id="l-changed" hidden></p>
+          <p class="note" id="l-note"></p>
+          <details class="acc" id="l-accf" hidden>
+            <summary>Opération d’ACC existante sur ce site ?</summary>
+            <p class="note" id="l-accstate"></p>
+            <div class="seg sm" id="accf-seg"><button type="button" data-s="active" aria-pressed="false">En service</button><button type="button" data-s="project" aria-pressed="false">En projet</button></div>
+            <input class="find" id="accf-note" type="text" maxlength="200" autocomplete="off" placeholder="Nom de l’opération ou porteur (facultatif)" aria-label="Nom de l’opération">
+            <div class="tools"><button class="btn sm primary" id="accf-send" type="button" disabled>Signaler</button><button class="linkb" id="accf-undo" type="button" hidden>Retirer mon signalement</button></div>
+            <p class="note" id="accf-msg" role="status"></p>
+          </details>
+        </section>
+        <section class="lpane" id="lp-cons" role="tabpanel" aria-labelledby="lt-cons" hidden>
+          <div class="tools"><span>Sélection :</span><button class="linkb" type="button" id="l-call">tous</button><button class="linkb" type="button" id="l-cpub">publics seulement</button><button class="linkb" type="button" id="l-cnone">aucun</button><button class="linkb" type="button" id="l-cself" hidden>le site seul</button></div>
+          <p class="note">Cochez ou décochez ici ou directement sur la carte. La couverture est la part des besoins de chacun couverte sur l’année.</p>
+          <div class="tbl"><table class="grid" id="l-ctable"></table></div>
+          <button class="more" id="l-cmore" type="button" hidden></button>
+        </section>
+        <section class="lpane" id="lp-curves" role="tabpanel" aria-labelledby="lt-curves" hidden>
+          <div class="legend-row"><span><i class="key prod"></i>Production</span><span><i class="key use"></i>Partagé</span><span><i class="key need"></i>Consommation</span></div>
+          <h3>Mois par mois</h3>
+          <div class="chart"><canvas id="ch-month" role="img" aria-label="Production, part partagée et consommation par mois"></canvas></div>
+          <h3 class="with-seg">Journée type <span class="seg xs" id="l-month"></span></h3>
+          <div class="chart"><canvas id="ch-day" role="img" aria-label="Journée type, puissance moyenne par demi-heure"></canvas></div>
+          <h3>Part des besoins couverte, mois × heure</h3>
+          <div class="chart heat"><canvas id="ch-heat" role="img" aria-label="Part des besoins couverte par mois et par demi-heure"></canvas></div>
+          <div class="scale"><span>0 %</span><i></i><span>100 %</span></div>
+        </section>
+        <section class="lpane" id="lp-eco" role="tabpanel" aria-labelledby="lt-eco" hidden>
+          <dl class="eco" id="l-ecotab"></dl>
+          <h3 class="eh">Installations neuves ou amorties (sorties d’OA)</h3>
+          <table class="grid cmp" id="l-ecocmp"></table>
+          <p class="note" id="l-econote"></p>
+          <p class="note">Prix et coûts : menu Hypothèses › Économie et › Sorties d’obligation d’achat.</p>
+        </section>
+        <section class="lpane" id="lp-inst" role="tabpanel" aria-labelledby="lt-inst" hidden>
+          <div class="tools"><span id="in-count" class="tnum"></span><select id="in-sort" aria-label="Trier les installations"><option value="kw">Par puissance</option><option value="e">Par production</option><option value="y">Par première vue</option><option value="d">Par distance</option></select></div>
+          <div class="tbl"><table class="grid" id="in-table"></table></div>
+          <button class="more" id="in-more" type="button" hidden></button>
+          <h3 class="eh">Corrections</h3>
+          <p class="note">Sur la photo aérienne, cliquez un toit solaire pour corriger sa puissance ou son orientation, ou le retirer s’il n’existe pas. Vos corrections n’engagent que vous : elles s’appliquent à toutes vos boucles et ne sont visibles par personne d’autre.</p>
+          <div class="tools"><button class="btn sm" id="ed-add" type="button" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter une installation</button><span id="ed-hint"></span></div>
+          <dl class="kpis three" id="ed-kpis">
+            <div><dt>Corrigées</dt><dd class="tnum" id="ed-n-edit">0</dd></div>
+            <div><dt>Retirées</dt><dd class="tnum" id="ed-n-del">0</dd></div>
+            <div><dt>Ajoutées</dt><dd class="tnum" id="ed-n-add">0</dd></div>
+          </dl>
+          <table class="grid" id="ed-table" hidden></table>
+          <p class="note" id="ed-sync" role="status"></p>
+        </section>
+      </div>
+    </div>
+  </aside>
+
+  <div class="maplegend" id="legend"></div>
+</main>
+
+<dialog id="about">
+  <div class="about">
+    <button class="xbtn" id="about-close" type="button" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2>À lire avant d’interpréter</h2>
+    <ul>
+      <li>Ordre de grandeur, pas une étude de faisabilité : ni stockage, ni pilotage, ni ombrage, ni neige ; une forme de consommation moyenne, pas la courbe réelle des sites.</li>
+      <li>Production : installations en toiture et en ombrière d’OpenPVMapper (version 2027.01, vue par défaut, précision ≈ 77 % en nombre et 87 % en puissance), puissance, inclinaison et azimut estimés ; centrales au sol absentes. Date : année de la première image aérienne où l’installation apparaît, borne haute de sa mise en service. C’est un gisement brut : ces toits appartiennent à d’autres, et leur production est en partie déjà consommée ou vendue.</li>
+      <li>Consommation : total annuel Enedis par adresse des entreprises de plus de 36 kVA, au-dessus d’un seuil (voir Paramètres), réparti selon une courbe type Enedis. Les ménages et les petits professionnels ne sont pas comptés.</li>
+      <li>Adresse géocodée (IGN) et nom retrouvé dans OpenStreetMap sans vérification manuelle : un nom peut être faux ou manquer ; une adresse peut regrouper plusieurs bâtiments.</li>
+      <li>Production passée estimée, pas mesurée : modèle photovoltaïque appliqué à la météo réanalysée ERA5 de l’année (rayonnement, température, vent), au pas horaire, sur une maille de 0,5° (≈ 50 km).</li>
+      <li>Règles de l’ACC (périmètre, plafond de puissance, dérogations) : à vérifier sur les textes en vigueur ; elles sont des paramètres ici.</li>
+    </ul>
+    <p>Installations : <a href="https://deeppvmapper.fr">OpenPVMapper — DeepPVMapper</a> (CC BY 4.0). Météo : <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), données transformées. Communes : <a href="https://geo.api.gouv.fr">geo.api.gouv.fr</a>. Géocodage et fond de carte : © <a href="https://geoservices.ign.fr">IGN</a> Géoplateforme. Consommation et courbes : <a href="https://opendata.enedis.fr">Enedis open data</a>. Noms : © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> (ODbL).</p>
+    <p>Documentation : <code>docs/technique.md</code> et <code>docs/hypotheses.md</code>.</p>
+  </div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

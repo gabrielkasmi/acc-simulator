@@ -1,0 +1,94 @@
+# Simulateur d’ACC
+
+Repérage de l’**autoconsommation collective** (ACC) autour des installations photovoltaïques d’OpenPVMapper et des
+consommateurs recensés par Enedis. Production **passée** estimée sur une année réalisée (météo ERA5 2025), jamais
+prévue ni en temps réel.
+
+- **Trois entrées** : un consommateur (> 200 MWh/an par défaut), une installation (36 kWc et plus), ou une adresse /
+  un point de la carte ; puis la boucle (2, 10, 20 km ou tout diamètre), ses installations et ses consommateurs.
+- Bilan à la demi-heure, clé dynamique ou statique, économie, **installations sorties d’obligation d’achat** (année
+  de première vue), filtres de taille ; **tous les paramètres modifiables en direct**.
+- Application de bureau (≥ 1200 px), en français, page statique sans build.
+
+```
+config.toml          chemins et TOUS les paramètres de simulation (valeurs par défaut de l’application)
+sources/download.py  télécharge les données publiques dans sources/          (sources/README.md)
+backend/pipeline/    calcule frontend/data/ à partir de sources/              (run.py)
+backend/supabase/    tables des signalements d’ACC et des corrections d’installations (facultatif)
+frontend/            l’application : index.html, modules ES ; ses données dans frontend/data/
+docs/                technique.md (architecture, formats, modèle) · hypotheses.md (hypothèses, lecture économique)
+```
+
+Le dépôt ne contient que le code. Les données s’obtiennent de trois façons, de la plus rapide à la plus complète.
+
+## 1. Lancer l’application avec les données prêtes
+
+Il faut Python 3 (seulement pour servir la page) et l’archive des données calculées, `acc-simulator-data-<date>.zip`
+(≈ 60 Mo ; lien à venir).
+
+```sh
+git clone <ce dépôt> acc-simulator && cd acc-simulator
+unzip acc-simulator-data-<date>.zip -d frontend/data
+cd frontend && python3 -m http.server 8000
+```
+
+Puis ouvrir http://localhost:8000. Rien d’autre à installer : la page charge Leaflet et le fond de carte IGN en ligne,
+tout le reste vient de `frontend/data/`. Les hypothèses (prix, PR, seuils…) se changent dans l’application.
+
+## 2. Recalculer à partir des sources déjà rassemblées
+
+Pour changer un paramètre du pipeline (année, seuils, taille des boucles…) sans tout retélécharger :
+l’archive `acc-simulator-sources-<date>.zip` (≈ 600 Mo ; lien à venir) contient les entrées déjà téléchargées et
+géocodées, dans l’arborescence de `sources/`.
+
+```sh
+python3 -m venv .venv && source .venv/bin/activate   # Python ≥ 3.11
+pip install -r backend/requirements.txt
+unzip acc-simulator-sources-<date>.zip -d sources
+# modifier config.toml si besoin
+python3 backend/pipeline/run.py                      # quelques minutes ; écrit frontend/data/
+cd frontend && python3 -m http.server 8000
+```
+
+`run.py potentials export` ne refait que le calcul des potentiels et l’export (≈ 2 min) ; l’étape `consumers`
+(consommateurs géocodés, nommés par OpenStreetMap) n’est à refaire que si l’on change leur périmètre.
+
+## 3. Tout reconstruire depuis les sources publiques
+
+```sh
+pip install -r backend/requirements.txt              # + osmium-tool pour l’étape osm (brew / apt install osmium-tool)
+python3 sources/download.py                          # toutes les étapes, chacune reprenable
+python3 backend/pipeline/run.py
+```
+
+| Étape | Source | Durée |
+|---|---|---|
+| `enedis` | Enedis open data, consommation annuelle des entreprises par adresse | 1 min |
+| `geocode` | IGN Géoplateforme, géocodage par lot | 5 min |
+| `curves` | Enedis, agrégats de consommation ½ h > 36 kVA et courbes fictives | 10–20 min |
+| `pv` | OpenPVMapper, `full.parquet` (HuggingFace) | 520 Mo |
+| `osm` | Geofabrik, extrait France (4,5 Go), filtré avec osmium | 15 min + téléchargement |
+| `weather` | Open-Meteo, réanalyse ERA5, une année horaire par maille de 0,5° | ≈ 2 h (bridé, offre gratuite) |
+
+Tout est public sauf, pour l’instant, la **version 2027.01 d’OpenPVMapper** (dates de première vue, ombrières), pas
+encore publiée sur HuggingFace : l’étape `pv` téléchargerait l’ancienne version, que le pipeline ne lit plus. En
+attendant, copier le fichier dans `sources/pv-release/full.parquet`, ou donner son chemin absolu dans `config.toml`
+(`[inputs].pv_release`).
+
+## Préparer les archives
+
+```sh
+python3 backend/pipeline/run.py bundle            # frontend/data/ → dist/acc-simulator-data-<date>.zip    (cas 1)
+python3 backend/pipeline/run.py bundle-sources    # sources/       → dist/acc-simulator-sources-<date>.zip (cas 2)
+```
+
+La seconde omet l’extrait OSM brut (4,5 Go) : seul `osm/public.geojsonseq` sert au calcul.
+
+## Facultatif : signalements et corrections partagés
+
+Sans base, les signalements d’opérations d’ACC et les corrections d’installations restent dans le navigateur. Pour les
+remonter, exécuter `backend/supabase/pv2_setup.sql` dans un projet Supabase et mettre son URL et sa clé publique dans
+`frontend/js/config.js` (`ACC_REPORTS`). Voir `docs/technique.md` §7.
+
+Données : Enedis, IGN, Open-Meteo (ERA5), © contributeurs OpenStreetMap, OpenPVMapper (ODbL). Indépendant, non affilié
+à RTE ni à Enedis.
