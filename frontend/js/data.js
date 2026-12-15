@@ -1,6 +1,6 @@
 /* Data access: local files written by the pipeline (data/), and the public APIs. */
 import {CONFIG} from './config.js';
-import {getJSON, getRes, pool, round, haversine, titleCase, norm, D2R, ApiError} from './util.js';
+import {getJSON, getRes, round, haversine, titleCase, norm, D2R, ApiError} from './util.js';
 import {YEAR_GRID} from './pv.js';
 
 const SB_HEADERS = {apikey: CONFIG.SB_KEY, Authorization: `Bearer ${CONFIG.SB_KEY}`};
@@ -101,32 +101,24 @@ export async function roofsInCircle(center, r, params, onProgress){
   return out;
 }
 
-/* API: OpenPVMapper zone RPC + orientations (only when the local tiles are absent), and whole communes. */
-const centroid = g => {
-  const rg = g.type === 'MultiPolygon' ? g.coordinates[0][0] : g.coordinates[0];
-  let x = 0, y = 0; for (const [a, b] of rg){ x += a; y += b; }
-  return [y / rg.length, x / rg.length];
-};
+/* API: OpenPVMapper zone RPC (only when the local tiles are absent), and whole communes. Same fields as the tiles
+   (release 2027.01): centroid, kWc, tilt, azimuth from north (flat roof = south), first_seen, canopy. */
 function circlePolygon([lat, lon], r, n = 48){
   const dLat = r / 110574, dLon = r / (111320 * Math.cos(lat * D2R)), ring = [];
   for (let i = 0; i < n; i++){ const t = 2 * Math.PI * i / n; ring.push([round(lon + dLon * Math.cos(t), 5), round(lat + dLat * Math.sin(t), 5)]); }
   ring.push(ring[0]);
   return {type: 'Polygon', coordinates: [ring]};
 }
-const azFromData = a => a == null ? null : ((a + 180) % 360 + 360) % 360;   // release: 0 = south, east negative
 async function apiRoofsInCircle(center, r, onProgress){
   const c = [round(center[0]), round(center[1])];
   const feats = await getJSON(`${CONFIG.SB}/rpc/get_detections_in_zone`, {method: 'POST', headers: {...SB_HEADERS, 'Content-Type': 'application/json'},
     body: JSON.stringify({zone_geometry: circlePolygon(c, r)})}, 'sb');
-  const rows = feats.map(f => { const [lat, lon] = centroid(f.geometry); return {id: f.id, lat, lon, d: haversine(c, [lat, lon]), kwp: f.properties.kwp ?? null, surface: f.properties.surface ?? null}; });
-  const chunks = []; for (let i = 0; i < rows.length; i += 600) chunks.push(rows.slice(i, i + 600));
-  let done = 0;
-  await pool(chunks.map(ch => async () => {
-    const got = await getJSON(`${CONFIG.SB}/detections?select=id,tilt,azimuth&id=in.(${ch.map(x => x.id).join(',')})`, {headers: SB_HEADERS}, 'sb');
-    const m = new Map(got.map(g => [g.id, g]));
-    for (const x of ch){ const o = m.get(x.id); x.tilt = o?.tilt ?? null; x.az = azFromData(o?.azimuth ?? null); }
-    done += ch.length; onProgress?.(done, rows.length);
-  }));
+  const rows = feats.map(({properties: p}) => {
+    const tilt = p.tilt ?? null, az = tilt == null ? null : p.azimuth == null ? 180 : ((p.azimuth % 360) + 360) % 360;
+    return {id: p.array_id, lat: p.lat, lon: p.lon, d: haversine(c, [p.lat, p.lon]), kwp: p.kwp ?? null, surface: p.surface ?? null,
+      tilt, az, year: p.first_seen ?? null, canopy: !!p.is_canopy};
+  });
+  onProgress?.(rows.length, rows.length);
   return rows;
 }
 /* ---------- communes and addresses ---------- */

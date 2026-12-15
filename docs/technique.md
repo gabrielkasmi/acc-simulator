@@ -252,8 +252,8 @@ même extraction ; une nouvelle extraction OpenPVMapper qui déplace les points 
 
 ## 8. Points ouverts
 
-1. **Convention d’azimut** : depuis 2027.01, degrés depuis le nord dans le sens horaire (sud = 180), lus tels quels.
-   L’API OpenPVMapper (repli quand les tuiles manquent) garde l’ancienne convention (0 = sud, conversion `+180`).
+1. **Convention d’azimut** : depuis 2027.01, degrés depuis le nord dans le sens horaire (sud = 180), lus tels quels,
+   dans les tuiles comme dans l’API OpenPVMapper (repli quand les tuiles manquent).
 2. **Part orientée nord** importante dans certaines villes (ambiguïté de 180° probable de l’estimation).
 3. **Une seule maille météo par boucle** (le centre) : acceptable à 2 km, discutable à 20 km en relief ou sur un littoral.
 4. **Ratio surface/puissance** : appliqué par le pipeline pour les tuiles locales (le modifier dans l’application ne
