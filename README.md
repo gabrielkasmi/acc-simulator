@@ -33,6 +33,10 @@ Le site est publié par GitHub Pages (`.github/workflows/pages.yml`) à chaque p
 calculées jointes à la [dernière release](https://github.com/gabrielkasmi/acc-simulator/releases/latest). Pour publier
 de nouvelles données : `python3 backend/pipeline/run.py potentials export` puis `run.py publish`.
 
+## Licence
+
+Code : [MIT](LICENSE). Les données tierces gardent leur propre licence (voir ci-dessous).
+
 ## Contact
 
 Questions, remarques : [gabriel.kasmi@deeppvmapper.fr](mailto:gabriel.kasmi@deeppvmapper.fr)
