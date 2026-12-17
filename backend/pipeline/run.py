@@ -8,6 +8,7 @@
 Steps:
   consumers   Enedis addresses → geocoded, named consumers                       → work/consumers.json
   potentials  load shapes + PV model → ACC indicators per consumer and per plant → work/potentials.json
+  onsite      consumers with a large installation on their building (RNB)        → work/onsite.json
   export      → frontend/data/{consumers,plants,profiles,params}.json (+ weather/ if [paths].export_weather)
 
 On demand only (not part of the default run):
@@ -30,11 +31,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import consumers as consumers_mod  # noqa: E402
 import naf  # noqa: E402
+import onsite  # noqa: E402
 import potentials  # noqa: E402
 import settings  # noqa: E402
 import shapes  # noqa: E402
 
-STEPS = ['consumers', 'potentials', 'export']
+STEPS = ['consumers', 'potentials', 'onsite', 'export']
 EXTRA = ['bundle', 'bundle-sources', 'publish']
 SECTOR = {'TERTIAIRE': 'T', 'INDUSTRIE': 'I', 'AGRICULTURE': 'G'}
 
@@ -81,19 +83,27 @@ def step_potentials(cfg, procs):
           't0': t0, 'dst': dst}, cfg.work / 'potentials.json')
 
 
+def step_onsite(cfg):
+    dump(onsite.build(cfg, json.load(open(cfg.work / 'consumers.json'))), cfg.work / 'onsite.json')
+
+
 def step_export(cfg):
     P = json.load(open(cfg.work / 'potentials.json'))
+    f = cfg.work / 'onsite.json'
+    on = json.load(open(f)) if f.exists() else {}
     cons, plants, keys = P['consumers'], P['plants'], P['keys']
     y, loops = cfg['scope']['year'], cfg['acc']['loops_km']
     out = cfg.frontend_data
     cats = sorted({c['cat'] for c in cons})
     communes = {c['insee']: c['commune'] for c in cons}
-    cols = ['id', 'name', 'cat', 'naf', 'sec', 'pub', 'named', 'addr', 'insee', 'mwh', 'n', 'addrs', 'lat', 'lon', 'prof']
+    cols = ['id', 'name', 'cat', 'naf', 'sec', 'pub', 'named', 'addr', 'insee', 'mwh', 'n', 'addrs', 'lat', 'lon', 'prof', 'pv', 'pv_n', 'pv_y', 'pv_prod', 'pv_self', 'pv_sh']
     for L in loops: cols += [f'rf{L}', f'kw{L}', f'ap{L}', f'lp{L}', f'ln{L}']
     rows = []
     for c in cons:
         r = [c['id'], c['name'], cats.index(c['cat']), c['naf'], SECTOR.get(c['sector'], '?'), c['pub'], c['named'], c['addr'],
              c['insee'], c['mwh'], c['n'], c['addrs'], c['lat'], c['lon'], keys.index(c['prof'])]
+        o = on.get(str(c['id'])) or {}
+        r += [o.get(k) for k in ('kwc', 'n', 'year', 'prod', 'self', 'shared')]
         for L in loops: r += [c.get(f'rf{L}'), r1(c.get(f'kw{L}')), c.get(f'ap{L}'), c.get(f'lp{L}'), c.get(f'ln{L}')]
         rows.append(r)
     dump({'year': y, 'generated': dt.date.today().isoformat(), 'loops': loops, 'cats': cats, 'profs': keys,
@@ -103,7 +113,7 @@ def step_export(cfg):
     pcols = ['id', 'lat', 'lon', 'kwp', 'tilt', 'az', 'insee', 'osm', 'canopy', 'year', 'mwh_prod']
     for L in loops: pcols += [f'n{L}', f'mwh{L}', f'ac{L}', f'cov{L}']
     dump({'year': y, 'min_kwp': cfg['plants']['min_kwp'], 'cols': pcols,
-          'rows': [[p.get(k) for k in pcols] for p in sorted(plants, key=lambda p: -p['kwp'])]}, out / 'plants.json')
+          'rows': [[None if (v := p.get(k)) != v else v for k in pcols] for p in sorted(plants, key=lambda p: -p['kwp'])]}, out / 'plants.json')
     dump({'year': y, 't0': P['t0'], 'dst': P['dst'], 'hol': shapes.holidays(y), 'keys': keys,
           'labels': {k: shapes.label(k, y) for k in keys}, 'shapes': P['shapes'],
           'source': 'Enedis — agrégats segmentés de consommation au pas 1/2 h > 36 kVA; courbes de charge fictives expérimentales ENT NAF 8411 et 3600'},

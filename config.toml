@@ -21,6 +21,7 @@ export_roofs = true              # also write the detections as binary tiles per
 enedis_consumption = "enedis/consumption.json"   # annual consumption by address (download step: enedis)
 geocode_address = "geocoding/geo_address.csv"    # IGN batch geocoding, address index (step: geocode)
 geocode_poi = "geocoding/geo_poi.csv"            # IGN batch geocoding, POI index, second pass (step: geocode)
+rnb_buildings = "rnb/buildings.jsonl"            # RNB footprints of the buildings with PV near a consumer (fetched and cached by the onsite step)
 osm_pbf = "osm/france-latest.osm.pbf"            # Geofabrik France extract, ~4.5 GB (step: osm)
 osm_features = "osm/public.geojsonseq"           # named facilities filtered from it with osmium (step: osm)
 curves_dir = "curves"                            # Enedis load curves (step: curves)
@@ -90,7 +91,7 @@ fixed_tilt = 30
 fixed_azimuth = 180
 exclude_removed = true           # keep the release's default view: drop rows with validated = false (removed, ground-mounted plants)
 min_confidence = 0               # also drop rows below this confidence (0.5 → 87 % precision, 0.9 → 95 %; 0 = default view, 77 %)
-min_roof_kwp = 36                # loops count the installations of at least this capacity (≤ 36 kWc: mostly households); the app can bring the small ones back in a loop
+min_roof_kwp = 9                 # loops count the installations of at least this capacity (below: mostly households); the app can bring the small ones back in a loop
 include_canopies = false         # count car-park and other canopies in the loops (the app can switch them on)
 
 [envelope]                       # uncertainty band: 9 orientation scenarios × PR ± dpr
@@ -107,8 +108,13 @@ allocation = "dynamic"           # sharing key: "dynamic" = pro rata of each con
 potential_high = 40              # self-sufficiency % above which a site is "high potential"
 potential_medium = 20
 
+[onsite]                         # consumers with a non-residential installation on their building (canopies excluded)
+min_kwp = 9                      # detections of at least this size count (below: mostly residential)
+max_distance_m = 10              # consumer point to RNB footprint; a matching BAN house number also counts
+search_radius_m = 300            # only look up the buildings of detections this close to a consumer
+
 [plants]                         # production-side entry point: large detected installations
-min_kwp = 36                     # an installation of at least this capacity is listed (with its loop potentials) in the explorer
+min_kwp = 9                      # an installation of at least this capacity is listed (with its loop potentials) in the explorer
 ac_high = 80                     # share of a plant's output absorbed by the loop's consumers: "high" from this %
 ac_medium = 50
 

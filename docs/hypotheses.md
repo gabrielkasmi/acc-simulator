@@ -43,12 +43,13 @@ d’éligibilité des participants, contraintes du réseau (capacité d’inject
   puissance) ; `[pv].min_confidence` relève l’exigence (0,9 : 95 % de précision, 77 % de la puissance). Les centrales
   au sol sont hors champ de la base (marquées `validated = false`) et donc absentes de l’outil. La puissance est
   estimée depuis la surface et plutôt sous-estimée (médiane 0,83 de la puissance déclarée).
-- **Taille et ombrières.** Les boucles comptent par défaut les installations de **36 kWc et plus**
+- **Taille et ombrières.** Les boucles comptent par défaut les installations de **9 kWc et plus**
   (`[pv].min_roof_kwp`), **hors ombrières** (`[pv].include_canopies`) : en dessous, ce sont surtout des toits de
-  particuliers (9 kWc et moins, ou jusqu’à 36 kVA), nombreux et peu mobilisables pour une opération. Les potentiels
+  particuliers, nombreux et peu mobilisables pour une opération. Le seuil de puissance n’est qu’une approximation du
+  « non résidentiel » : l’usage du bâtiment n’est pas filtré, des maisons équipées d’un grand toit solaire passent. Les potentiels
   précalculés de la carte suivent ce réglage. Dans une boucle, la rangée « Taille » les réintègre (Toutes, 9, 36,
   100 kWc et plus ; ombrières) ; une installation corrigée ou ajoutée compte quelle que soit sa taille.
-  L’explorateur liste les installations de 36 kWc et plus (`[plants].min_kwp`), ombrières masquées par défaut.
+  L’explorateur liste les installations de 9 kWc et plus (`[plants].min_kwp`), ombrières masquées par défaut.
 - **Météo** : réanalyse ERA5 (Open-Meteo), horaire, de l’année `[scope].year`, **un point par boucle** : le centre de
   la maille de 0,5° (≈ 55 × 38 km) qui contient le centre du cercle.
 
@@ -104,6 +105,29 @@ La plage de puissance d’un compteur est estimée par kVA ≈ kWh annuels / 876
   À l’inverse, un site continu (hôpital, data center) est bien représenté par une forme plate.
 - **Seuls les gros consommateurs sont connus** : ménages, petits professionnels (≤ 36 kVA) et adresses sous le seuil
   ne sont pas comptés. Dans une boucle réelle, ils peuvent absorber une part importante du surplus.
+
+### Consommateurs-producteurs probables
+
+Un consommateur est marqué « PV sur site » quand une installation d’au moins `[onsite].min_kwp` (9 kWc : on écarte
+l’essentiel du résidentiel), hors ombrières, est détectée **sur le même bâtiment**. Un gros point de consommation et une
+installation sur un même bâtiment sont vraisemblablement derrière le même point de livraison (PDL).
+
+- Le bâtiment est celui du **RNB** (référentiel national des bâtiments) : la release PV donne l’identifiant RNB sous
+  chaque détection ; le consommateur y est rattaché si son point est à moins de `[onsite].max_distance_m` de l’emprise,
+  ou si son numéro de voie (BAN) est une adresse du bâtiment. La puissance affichée est la somme des détections.
+- **C’est un indice, pas un constat.** On ne connaît ni le PDL, ni la modalité de raccordement (autoconsommation avec
+  surplus ou vente totale, toiture louée à un tiers). Le géocodage peut rattacher au mauvais bâtiment ou n’en trouver
+  aucun (adresse à la rue, site à plusieurs bâtiments, toit sans identifiant RNB).
+- **Autoconsommation individuelle.** Pour chaque site marqué, la production des installations de son bâtiment (même
+  modèle PV que les boucles, §3) est comparée à sa consommation (même courbe type), demi-heure par demi-heure :
+  *consommable sur place* = Σ min(P, C), *surplus partageable* = Σ P − Σ min(P, C). C’est « ce que ça donnerait si le
+  site autoconsommait », avec les paramètres du fichier. La consommation Enedis est prise pour la consommation totale
+  du site ; s’il autoconsomme déjà, elle est déjà nette et la part consommable est sous-estimée. Sur un bâtiment
+  partagé, toute l’installation est comparée à la consommation de chaque site, l’un après l’autre.
+- **Fin d’OA** : première vue de la plus ancienne installation datée du bâtiment + `[oa].contract_years`. Borne haute,
+  comme au §6.1.
+- **Aucun effet sur les boucles** : marquage et bilan individuel sont à part. Une boucle compte toute la production de
+  ces installations comme partageable (§7, point 6).
 
 ## 5. Bilan et indicateurs
 
@@ -208,8 +232,9 @@ la PMO. Le prix du surplus tient lieu de prix de marché après l’OA.
    critère est la distance entre les deux participants les plus éloignés, pas un cercle). Le cercle est conservateur.
 4. Plafond de puissance appliqué par réduction proportionnelle, pas par choix des installations.
 5. Une maille météo par boucle ; une année météo (pas de variabilité interannuelle).
-6. Toits et consommateurs ne sont pas rapprochés : un consommateur qui a son propre toit le voit compté deux fois
-   (consommé chez lui et partagé). Ordre de grandeur faible pour les gros sites, à garder en tête.
+6. Toits et consommateurs ne sont rapprochés que pour le marquage « PV sur site » (§4), pas dans les bilans : si un
+   consommateur autoconsomme déjà la production de son toit, la boucle compte toute cette production comme partageable
+   (alors que sa consommation Enedis est déjà nette de la part autoconsommée). Le partageable est alors surestimé.
 7. Convention d’azimut des détections non vérifiée (voir `technique.md`, §8).
 
 ## 8. Sensibilités utiles

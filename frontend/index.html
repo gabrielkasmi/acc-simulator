@@ -49,13 +49,15 @@
     <section class="pane" id="pane-cons" role="tabpanel" aria-labelledby="tab-cons">
       <div class="filters">
         <div class="frow"><span class="fl">Périmètre</span><div class="seg sm" id="c-scope"><button type="button" data-v="all">Tous</button><button type="button" data-v="pub">Publics</button></div></div>
+        <div class="frow" id="c-pv-row" hidden><span class="fl" title="Installation solaire détectée sur le même bâtiment que le consommateur : consommateur-producteur probable">PV sur site</span><div class="seg sm" id="c-pv"><button type="button" data-v="0">Indifférent</button><button type="button" data-v="9">≥ 9 kWc</button><button type="button" data-v="36">≥ 36 kWc</button></div></div>
+        <div class="frow" id="c-oa-row" hidden><span class="fl" title="Fin du contrat d’obligation d’achat de 20 ans, au plus tard : année de première vue de l’installation + 20">Fin d’OA</span><div class="seg sm" id="c-oa"><button type="button" data-v="0">Indifférent</button><button type="button" data-v="2031">≤ 2031</button><button type="button" data-v="2035">≤ 2035</button><button type="button" data-v="2040">≤ 2040</button></div></div>
         <div class="frow"><span class="fl">Secteur</span><div class="chips" id="c-sector"></div></div>
         <div class="frow"><span class="fl">Conso. min.</span><div class="rng"><input type="range" id="c-min" min="0" max="1000" step="1" aria-label="Consommation minimale"><output class="tnum" id="c-min-v"></output></div></div>
         <div class="frow"><span class="fl">Potentiel</span><div class="seg sm" id="c-ind"><button type="button" data-v="ap" title="Part des besoins du site seul couverte par les toits de son cercle">Site seul</button><button type="button" data-v="lp" title="Part des besoins de tous les consommateurs du cercle couverte par les toits">Boucle entière</button></div></div>
         <div class="frow"><span class="fl"></span><div class="chips" id="c-pot"></div></div>
       </div>
       <div class="listbar"><input class="find" id="c-q" type="search" autocomplete="off" spellcheck="false" placeholder="Filtrer : nom, commune, secteur…" aria-label="Filtrer les consommateurs">
-        <select id="c-sort" aria-label="Trier"><option value="ind">Par potentiel</option><option value="mwh">Par consommation</option><option value="name">Par nom</option></select></div>
+        <select id="c-sort" aria-label="Trier"><option value="ind">Par potentiel</option><option value="mwh">Par consommation</option><option value="sur">Par surplus partageable</option><option value="name">Par nom</option></select></div>
       <p class="count tnum" id="c-count"></p>
       <ul class="rows" id="c-list"></ul>
       <button class="more" id="c-more" type="button" hidden></button>
@@ -113,10 +115,10 @@
     <p>Production photovoltaïque passée (météo <span id="w-year">2025</span>) des toits détectés, contre la consommation des entreprises et services recensés par Enedis, à la demi-heure.</p>
     <div class="entries">
       <button type="button" class="entry" data-open="cons"><b>Partir d’un consommateur</b><small>Un site, puis les toits et les autres consommateurs de sa boucle</small></button>
-      <button type="button" class="entry" data-open="prod"><b>Partir d’une installation</b><small>Une installation de 36 kWc et plus, puis les consommateurs qui absorbent sa production</small></button>
+      <button type="button" class="entry" data-open="prod"><b>Partir d’une installation</b><small>Une installation de 9 kWc et plus, puis les consommateurs qui absorbent sa production</small></button>
       <button type="button" class="entry" id="e-place"><b>Partir d’une adresse ou d’un point</b><small>Cherchez une adresse en haut, ou cliquez sur la carte : consommateurs et installations autour</small></button>
     </div>
-    <p class="hint"><a href="guide.html">Comment ça marche ?</a> Le guide de prise en main, en cinq minutes.</p>
+    <p class="hint"><button class="linkb" type="button" id="tour-open">Comment ça marche, en 30 secondes</button> · <a href="guide.html">le guide complet</a></p>
     <dl class="stats" id="stats"></dl>
   </aside>
 
@@ -170,6 +172,7 @@
             <div><dt>Plafond annuel</dt><dd class="tnum" id="k-ceil">–</dd><small>production / consommation, heures ignorées</small></div>
           </dl>
           <p class="warn" id="l-warn" hidden></p>
+          <div class="site" id="l-site" hidden></div>
           <div class="ctrls">
             <div class="frow"><span class="fl">Diamètre</span><div class="rng"><input id="l-diam" type="range" min="0" max="1000" step="1" aria-label="Diamètre de la boucle"><output class="tnum" id="l-diam-v"></output></div></div>
             <div class="frow"><span class="fl">Production</span><div class="seg sm" id="l-prodmode"><button type="button" data-v="all">Tous les toits</button><button type="button" data-v="oa">Sorties d’OA</button><button type="button" data-v="plant">Installation choisie</button></div></div>
@@ -252,6 +255,40 @@
     </ul>
     <p>Installations : <a href="https://deeppvmapper.fr">OpenPVMapper — DeepPVMapper</a> (ODbL). Météo : <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), données transformées. Communes : <a href="https://geo.api.gouv.fr">geo.api.gouv.fr</a>. Géocodage et fond de carte : © <a href="https://geoservices.ign.fr">IGN</a> Géoplateforme. Consommation et courbes : <a href="https://opendata.enedis.fr">Enedis open data</a>. Noms : © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> (ODbL).</p>
     <p>Documentation : <a href="https://github.com/gabrielkasmi/acc-simulator/tree/main/docs">docs/technique.md et docs/hypotheses.md</a>.</p>
+  </div>
+</dialog>
+
+<!-- First visit: four short steps, replayed from the welcome card -->
+<dialog id="tour" aria-label="Comment ça marche">
+  <div class="tour">
+    <section>
+      <h2>Qui consomme, qui produit, et où ?</h2>
+      <p>La carte montre deux choses : les <b>consommateurs</b> (entreprises et services publics, plus de 200 MWh par an) et les <b>installations solaires</b> de 9 kWc et plus.</p>
+      <p>Les deux listes sont dans <b>Explorer</b>, en haut. On peut aussi taper une adresse, ou cliquer sur la carte.</p>
+    </section>
+    <section hidden>
+      <h2>Le bassin de production d’un site</h2>
+      <p><b>Explorer › Consommateurs</b>, puis cliquez un site.</p>
+      <p>Vous voyez les installations solaires autour de lui, et la part de ses besoins qu’elles pourraient couvrir. Le diamètre du cercle se règle : 2, 10, 20 km.</p>
+    </section>
+    <section hidden>
+      <h2>Le bassin de consommation d’une installation</h2>
+      <p><b>Explorer › Installations</b>, puis cliquez une installation.</p>
+      <p>Vous voyez les consommateurs autour d’elle, et la part de sa production qu’ils pourraient absorber.</p>
+    </section>
+    <section hidden>
+      <h2>Ceux qui font les deux</h2>
+      <p><b>Explorer › Consommateurs › PV sur site</b> garde les sites qui ont une installation sur leur bâtiment. <b>Fin d’OA</b> isole ensuite celles dont le contrat d’achat se termine.</p>
+      <p>Ouvrez un de ces sites pour voir ce qu’il pourrait autoconsommer et le surplus qu’il pourrait partager.</p>
+      <p><button class="btn sm" type="button" id="tour-pv">Me montrer ces sites</button></p>
+      <p class="tour-doc">Pour aller plus loin, retrouvez la doc ici : le <a href="guide.html">guide de prise en main</a> (bouton « Prise en main », en haut à droite de la carte) et la <a href="https://github.com/gabrielkasmi/acc-simulator/tree/main/docs" target="_blank" rel="noopener">méthode et les hypothèses</a>.</p>
+    </section>
+    <div class="tour-nav">
+      <button class="linkb" type="button" id="tour-skip">Passer</button>
+      <span class="tour-n tnum" id="tour-n"></span>
+      <button class="btn sm" type="button" id="tour-prev">Retour</button>
+      <button class="btn sm primary" type="button" id="tour-next">Suivant</button>
+    </div>
   </div>
 </dialog>
 

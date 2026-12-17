@@ -15,6 +15,7 @@ Les chemins sont dans `[inputs]` de `config.toml` (relatifs à ce dossier, ou ab
 | `curves/` | `agg_<année>_<T,I,G>_<P1…P6>.json`, `synthetic_8411.json`, `synthetic_3600.json` | Enedis, agrégats ½ h > 36 kVA ; courbes fictives ENT |
 | `pv-release/` | `full.parquet` | HuggingFace `gabrielkasmi/openpvmapper` |
 | `osm/` | `france-latest.osm.pbf`, `public.geojsonseq` | Geofabrik + `osmium tags-filter` (seul le `.geojsonseq` sert au calcul) |
+| `rnb/` | `buildings.jsonl` (cache, rempli par l’étape `onsite` du pipeline) | API du Référentiel national des bâtiments |
 | `weather/` | `<lat>_<lon>.json` | Open-Meteo, réanalyse ERA5, une année horaire par maille de 0,5° |
 
 Durées, volumes et détails : `docs/technique.md`, §3. Pour l’archive, `osm/france-latest.osm.pbf` (4,5 Go) peut être

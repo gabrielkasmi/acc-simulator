@@ -92,9 +92,11 @@ footer{max-width:952px;margin:-48px auto 0;padding:0 24px 40px;font-size:13px;co
     <p>Sur cette page</p>
     <ol>
       <li><a href="#quoi">À quoi sert l’outil</a></li>
+      <li><a href="#comment">Comment ça marche</a></li>
       <li><a href="#demarrer">Démarrer en trois clics</a></li>
       <li><a href="#exemples">Premiers pas : trois exemples</a></li>
       <li><a href="#lire">Lire une boucle</a></li>
+      <li><a href="#prosumers">Consommateurs-producteurs</a></li>
       <li><a href="#regler">Régler une boucle</a></li>
       <li><a href="#oa">Sorties d’obligation d’achat</a></li>
       <li><a href="#garder">Garder, comparer, partager</a></li>
@@ -119,11 +121,26 @@ footer{max-width:952px;margin:-48px auto 0;padding:0 24px 40px;font-size:13px;co
     </ul>
     <p>Pour un cercle donné, il calcule quelle part des besoins des consommateurs la production des toits du cercle aurait couverte, à la demi-heure, et ce que cela représenterait économiquement.</p>
 
+    <h2 id="comment">Comment ça marche</h2>
+    <p>Tout part de deux objets, posés sur la carte :</p>
+    <dl class="terms">
+      <dt>Une consommation</dt><dd>Une adresse d’entreprise ou de service public, avec sa consommation annuelle (Enedis, au-delà de 200 MWh), étalée sur l’année selon une courbe type.</dd>
+      <dt>Une production</dt><dd>Une installation solaire de 9 kWc ou plus, repérée sur photo aérienne, avec sa puissance et sa production estimée heure par heure.</dd>
+    </dl>
+    <p>Et de là, quatre questions, de la plus locale à la plus large :</p>
+    <dl class="terms">
+      <dt>Ce site produit-il aussi ?</dt><dd>On regarde s’il y a une installation <b>sur son bâtiment</b>, et ce qu’il pourrait en consommer lui-même. <a href="#prosumers">Consommateurs-producteurs</a>.</dd>
+      <dt>Quel est le bassin de production d’un site ?</dt><dd>On part d’un <b>consommateur</b> : toutes les installations dans un cercle autour de lui, et la part de ses besoins qu’elles couvriraient.</dd>
+      <dt>Quel est le bassin de consommation d’une installation ?</dt><dd>On part d’une <b>installation</b> : tous les consommateurs dans un cercle autour d’elle, et la part de sa production qu’ils absorberaient.</dd>
+      <dt>Que donne un territoire ?</dt><dd>Une <b>boucle</b> met les deux ensemble : les installations et les consommateurs d’un cercle, comparés demi-heure par demi-heure. Ce qui est produit et consommé au même moment est <b>partagé</b>, le reste est du <b>surplus</b>.</dd>
+    </dl>
+    <p>L’outil décrit ce qui existe et les ordres de grandeur. Il ne dit ni qui possède les installations, ni comment elles sont raccordées.</p>
+
     <h2 id="demarrer">Démarrer en trois clics</h2>
     <p>Trois points d’entrée, au choix, depuis la page d’accueil ou le menu <span class="ui">Explorer</span> :</p>
     <ol class="steps">
       <li><b>Partir d’un consommateur</b>Un lycée, une mairie, une zone d’activité… La liste se filtre par type (publics seulement), par potentiel, par commune. Un clic ouvre sa boucle.</li>
-      <li><b>Partir d’une installation</b>Les installations de 36 kWc et plus, filtrables par puissance, par part de production absorbable autour, et par <b>année de fin d’obligation d’achat</b>. Un clic ouvre la boucle centrée sur l’installation.</li>
+      <li><b>Partir d’une installation</b>Les installations de 9 kWc et plus, filtrables par puissance, par part de production absorbable autour, et par <b>année de fin d’obligation d’achat</b>. Un clic ouvre la boucle centrée sur l’installation.</li>
       <li><b>Partir d’une adresse ou d’un point</b>Tapez une adresse dans la barre de recherche, ou cliquez n’importe où sur la carte : un panneau liste les consommateurs et les installations du cercle autour, du plus proche au plus loin. Ouvrez la boucle centrée sur le point, ou celle de l’un d’eux.</li>
     </ol>
     <p>La taille du cercle se choisit en haut : <span class="ui">2 km</span> <span class="ui">10 km</span> <span class="ui">20 km</span>. Sur la carte, la couleur des points indique le potentiel déjà calculé pour cette taille, du plus clair (faible) au plus foncé (fort).</p>
@@ -211,11 +228,20 @@ footer{max-width:952px;margin:-48px auto 0;padding:0 24px 40px;font-size:13px;co
       <li><span class="ui">Installations</span> : la liste des installations du cercle (puissance, production annuelle, année de première vue, fin d’obligation d’achat). Cliquez une ligne ou un toit sur la carte pour sa fiche.</li>
     </ul>
 
+    <h2 id="prosumers">Consommateurs-producteurs</h2>
+    <p>Un gros consommateur qui a une installation solaire sur son bâtiment est probablement aussi producteur, derrière le même compteur. Ces sites portent une étiquette <span class="ui">PV</span> avec la puissance détectée.</p>
+    <ol>
+      <li><b>Les trouver.</b> <span class="ui">Explorer</span> › <span class="ui">Consommateurs</span> › <span class="ui">PV sur site</span> : 9 kWc et plus, ou 36 kWc et plus.</li>
+      <li><b>Filtrer par ancienneté.</b> Une fois ce filtre actif, la ligne <span class="ui">Fin d’OA</span> apparaît : « ≤ 2031 » garde les sites dont une installation aura fini son contrat d’achat de 20 ans en 2031 au plus tard. Ce sont les centrales qui pourraient passer en autoconsommation.</li>
+      <li><b>Voir ce que ça donne.</b> Ouvrez un site : le bloc <span class="ui">Sur le bâtiment de ce site</span> indique la production de son installation, la part qu’il pourrait consommer sur place et le <b>surplus partageable</b> avec ses voisins. Le tri <span class="ui">Par surplus partageable</span> classe la liste sur ce dernier chiffre.</li>
+    </ol>
+    <p>À lire comme un indice : on ne sait pas si le site autoconsomme déjà ou vend tout, ni à qui appartient la centrale. Quand plusieurs consommateurs partagent le bâtiment, la fiche le signale. Ce calcul est à part : les boucles ne déduisent pas l’autoconsommation sur site.</p>
+
     <h2 id="regler">Régler une boucle</h2>
     <dl class="terms">
       <dt>Diamètre</dt><dd>Le curseur règle le cercle au mètre près, au-delà des trois tailles prédéfinies.</dd>
       <dt>Production</dt><dd><b>Tous les toits</b> du cercle, les seules <b>sorties d’OA</b> (voir plus bas), ou l’<b>installation choisie</b> seule.</dd>
-      <dt>Taille</dt><dd>Par défaut, seules les installations de <b>36 kWc et plus</b> comptent, hors ombrières de parking : en dessous, ce sont surtout des toits de particuliers. Choisissez <span class="ui">Toutes</span> ou cochez <span class="ui">ombrières</span> pour les réintégrer ; dans l’onglet Installations, le lien « les compter aussi » fait de même.</dd>
+      <dt>Taille</dt><dd>Par défaut, seules les installations de <b>9 kWc et plus</b> comptent, hors ombrières de parking : en dessous, ce sont surtout des toits de particuliers. Choisissez <span class="ui">Toutes</span> ou cochez <span class="ui">ombrières</span> pour les réintégrer ; dans l’onglet Installations, le lien « les compter aussi » fait de même.</dd>
       <dt>Première vue</dt><dd>Ne garder que les installations apparues sur les images entre deux années.</dd>
       <dt>Répartition</dt><dd><b>Dynamique</b> : chaque demi-heure, la production est partagée au prorata des consommations du moment (clé par défaut d’Enedis). <b>Statique</b> : parts fixes, au prorata des consommations annuelles.</dd>
     </dl>

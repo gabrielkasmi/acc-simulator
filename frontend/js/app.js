@@ -248,13 +248,16 @@ function legend(){
 
 /* ---------- consumers ---------- */
 const SEC = {T: 'Tertiaire', I: 'Industrie', G: 'Agriculture'};
-const consF = {scope: 'all', sec: ['T', 'I', 'G', '?'], min: 0, ind: 'ap', pot: ['hi', 'mid', 'lo', 'na'], q: '', sort: 'ind', n: 100};
+const consF = {scope: 'all', pv: 0, oa: 0, sec: ['T', 'I', 'G', '?'], min: 0, ind: 'ap', pot: ['hi', 'mid', 'lo', 'na'], q: '', sort: 'ind', n: 100};
 const indOf = s => s[`${consF.ind}${S.loopKm}`];
+const surplusOf = s => s.pv_prod == null ? -1 : s.pv_prod - s.pv_self;
 const minFrom = v => Math.round(S.base.min_mwh * (50000 / S.base.min_mwh) ** (v / 1000) / 10) * 10;
 const sliderMin = m => Math.round(1000 * Math.log(Math.max(1, m / S.base.min_mwh)) / Math.log(50000 / S.base.min_mwh));
-const consTip = s => `<b>${esc(s.label)}</b><br>${esc(s.commune)} · ${esc(s.nafLabel)}<br>${esc(fmtMwh(s.mwh))} par an · potentiel ${consF.ind === 'ap' ? 'site seul' : 'boucle'} ${indOf(s) == null ? '–' : fmtPct(indOf(s)) + ' %'}`;
+const consTip = s => `<b>${esc(s.label)}</b><br>${esc(s.commune)} · ${esc(s.nafLabel)}<br>${esc(fmtMwh(s.mwh))} par an · potentiel ${consF.ind === 'ap' ? 'site seul' : 'boucle'} ${indOf(s) == null ? '–' : fmtPct(indOf(s)) + ' %'}${s.pv ? `<br>PV sur le bâtiment : ${esc(fmtKwp(s.pv))}` : ''}`;
 function consPasses(s){
   if (consF.scope === 'pub' && !s.pub) return false;
+  if (consF.pv && !((s.pv || 0) >= consF.pv)) return false;
+  if (consF.oa && !(s.pv_y != null && exitOf(s.pv_y) <= consF.oa)) return false;
   if (!consF.sec.includes(s.sec)) return false;
   if (s.mwh < consF.min) return false;
   if (!consF.pot.includes(potOf(indOf(s)))) return false;
@@ -294,7 +297,7 @@ function renderConsList(){
   if (!S.cons){ $('c-list').innerHTML = '<li class="empty">Chargement des consommateurs…</li>'; return; }
   const ws = words(consF.q);
   const list = S.cons.list.filter(s => consPasses(s) && ws.every(w => s.search.includes(w)));
-  list.sort(consF.sort === 'mwh' ? (a, b) => b.mwh - a.mwh : consF.sort === 'name' ? (a, b) => a.label.localeCompare(b.label, 'fr')
+  list.sort(consF.sort === 'mwh' ? (a, b) => b.mwh - a.mwh : consF.sort === 'sur' ? (a, b) => surplusOf(b) - surplusOf(a) || b.mwh - a.mwh : consF.sort === 'name' ? (a, b) => a.label.localeCompare(b.label, 'fr')
     : (a, b) => (indOf(b) ?? -1) - (indOf(a) ?? -1) || b.mwh - a.mwh);
   $('c-count').textContent = `${nf0.format(list.length)} consommateurs · ${fmtMwh(list.reduce((t, s) => t + s.mwh, 0))}/an`;
   $('tab-cons-n').textContent = nf0.format(list.length);
@@ -302,7 +305,7 @@ function renderConsList(){
   $('c-list').innerHTML = list.length ? list.slice(0, consF.n).map(s => {
     const v = indOf(s), p = potOf(v);
     return `<li><button type="button" data-id="${s.id}" class="${s.id === cur ? 'on' : ''}"><i class="pd" style="background:${POT_INK[p]}"></i>` +
-      `<span class="n"><span>${esc(s.label)}${D.accOf(s) ? '<em class="accb">ACC</em>' : ''}</span><small>${esc(s.commune)} · ${esc(s.pub ? (D.CAT_LABEL[s.catKey] || s.nafLabel) : s.nafLabel)} · ${esc(fmtMwh(s.mwh))}</small></span>` +
+      `<span class="n"><span>${esc(s.label)}${D.accOf(s) ? '<em class="accb">ACC</em>' : ''}${s.pv ? `<em class="pvb" title="Installation solaire détectée sur le même bâtiment">PV ${esc(fmtKwp(s.pv))}</em>` : ''}</span><small>${esc(s.commune)} · ${esc(s.pub ? (D.CAT_LABEL[s.catKey] || s.nafLabel) : s.nafLabel)} · ${esc(fmtMwh(s.mwh))}</small></span>` +
       `<b class="tnum">${v == null ? '–' : fmtPct(v) + ' %'}</b></button></li>`;
   }).join('') : '<li class="empty">Aucun consommateur ne correspond.</li>';
   const more = list.length - consF.n;
@@ -310,6 +313,13 @@ function renderConsList(){
 }
 function buildConsFilters(){
   segInit('c-scope', consF.scope, v => { consF.scope = v; consF.n = 100; applyConsFilter(); });
+  segInit('c-pv', consF.pv, v => {
+    consF.pv = +v; consF.n = 100;
+    $('c-oa-row').hidden = !consF.pv;
+    if (!consF.pv){ consF.oa = 0; segSet('c-oa', '0'); }
+    applyConsFilter();
+  });
+  segInit('c-oa', consF.oa, v => { consF.oa = +v; consF.n = 100; applyConsFilter(); });
   segInit('c-ind', consF.ind, v => { consF.ind = v; restyleCons(); applyConsFilter(); });
   $('c-sector').innerHTML = Object.entries(SEC).map(([k, t]) => `<button type="button" class="chip" data-v="${k}" aria-pressed="true">${t}</button>`).join('');
   chipsInit('c-sector', consF.sec, () => { consF.n = 100; applyConsFilter(); }, ['?']);
@@ -366,7 +376,7 @@ function renderPlantList(){
   $('p-count').textContent = `${nf0.format(list.length)} installations · ${fmtKwp(list.reduce((t, p) => t + p.kwp, 0))}`;
   const ys = S.plants.list.map(p => p.year).filter(y => y != null), oaOn = plantF.x1 === S.P.oa.horizon_year && plantF.x0 == null && !plantF.xu;
   $('p-x0').value = plantF.x0 ?? ''; $('p-x1').value = plantF.x1 ?? ''; $('p-xu').checked = plantF.xu;
-  if (ys.length){ $('p-x0').placeholder = exitOf(Math.min(...ys)); $('p-x1').placeholder = exitOf(Math.max(...ys)); }
+  if (ys.length){ $('p-x0').placeholder = exitOf(ys.reduce((a, b) => Math.min(a, b))); $('p-x1').placeholder = exitOf(ys.reduce((a, b) => Math.max(a, b))); }
   $('p-xoa').textContent = oaOn ? 'toutes' : `sorties d’ici ${S.P.oa.horizon_year}`;
   $('p-xhint').textContent = `Fin du contrat de ${S.P.oa.contract_years} ans, au plus tard : année de première vue + ${S.P.oa.contract_years}. Cliquez une installation pour bâtir sa boucle.`;
   $('tab-prod-n').textContent = nf0.format(list.length);
@@ -446,6 +456,23 @@ function buildLoopSeg(){
    ===================================================================================================== */
 const DIAM_MIN = 500, DIAM_MAX = 40000;
 /* Open a loop: around a consumer, a plant or a point. */
+/* What exists on the site's own building: its installation, and how its output would split between self-consumption
+   and a surplus to share (precomputed by the pipeline's onsite step, file parameters). */
+function renderSite(s){
+  const el = $('l-site'); el.hidden = !s?.pv;
+  if (el.hidden) return;
+  const row = (t, v, d) => `<div><dt>${t}</dt><dd class="tnum">${esc(v)}</dd><small>${d}</small></div>`;
+  let html = `<h3>Sur le bâtiment de ce site</h3><dl>` +
+    row('Installation solaire', fmtKwp(s.pv), `${s.pv_n > 1 ? `${nf0.format(s.pv_n)} installations · ` : ''}${s.pv_y ? `vue dès ${s.pv_y}, fin d’OA au plus tard en ${exitOf(s.pv_y)}` : 'non datée'}`);
+  if (s.pv_prod > 0){
+    html += row('Production', `${fmtMwh(s.pv_prod)}/an`, `pour ${esc(fmtMwh(s.mwh))} consommés par le site`) +
+      row('Consommable sur place', `${fmtMwh(s.pv_self)}/an`, `${fmtPct(100 * s.pv_self / s.pv_prod)} % de la production, ${fmtPct(Math.min(100, 100 * s.pv_self / s.mwh))} % des besoins`) +
+      row('Surplus partageable', `${fmtMwh(s.pv_prod - s.pv_self)}/an`, 'ce qui resterait pour une ACC avec les voisins');
+  }
+  html += `</dl><p class="note">Si le site autoconsommait cette production, demi-heure par demi-heure (météo ${S.base.year}, courbe de consommation type). On ne sait pas s’il le fait déjà. La boucle ci-dessus ne déduit pas cette part.` +
+    (s.pv_sh ? ` <b>Bâtiment partagé avec ${s.pv_sh > 1 ? `${nf0.format(s.pv_sh)} autres consommateurs` : 'un autre consommateur'}</b> : l’installation n’est pas forcément la sienne.` : '') + `</p>`;
+  el.innerHTML = html;
+}
 function openConsumer(s, restore){
   map.closePopup();
   openLoop({kind: 'consumer', site: s, center: [s.lat, s.lon], title: s.label, restore,
@@ -524,7 +551,7 @@ function renderPlace(){
     : `<li class="empty">${S.cons ? 'Aucun consommateur recensé dans le cercle.' : 'Chargement…'}</li>`;
   $('pl-plants').innerHTML = pl.plants.length ? pl.plants.map(({x: p, d}, i) => `<li><button type="button" data-p="${i}"><i class="pd sq" style="background:${POT_INK[absOf(acOf(p))]}"></i>` +
     `<span class="n"><span>${esc(p.label)}</span><small>${p.canopy ? 'ombrière · ' : ''}${p.year ? `vue dès ${p.year}, fin d’OA ≤ ${exitOf(p.year)}` : 'non datée'} · ${esc(fmtDist(Math.round(d)))}</small></span><b class="tnum">${esc(fmtKwp(p.kwp))}</b></button></li>`).join('')
-    : `<li class="empty">${S.plants ? 'Aucune installation de 36 kWc et plus dans le cercle.' : 'Chargement…'}</li>`;
+    : `<li class="empty">${S.plants ? `Aucune installation de ${nf0.format(S.base.plants.min_kwp)} kWc et plus dans le cercle.` : 'Chargement…'}</li>`;
   setUrl();
 }
 $('pl-cons').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) openConsumer(S.place.cons[+b.dataset.c].x); });
@@ -551,6 +578,7 @@ function openLoop(spec){
   segSet('l-prodmode', S.loop.prodMode); $('l-prodmode').querySelector('[data-v="plant"]').disabled = spec.kind !== 'plant';
   segSet('l-alloc', S.loop.alloc);
   $('l-cself').hidden = spec.kind !== 'consumer';
+  renderSite(spec.kind === 'consumer' ? spec.site : null);
   renderAccForm();
   fitCircle(S.loop.center, S.loop.diam / 2);
   renderLists();
@@ -583,7 +611,7 @@ function setDiam(d){
 $('l-diam').addEventListener('input', e => { if (!S.loop) return; S.loop.diam = dFrom(+e.target.value, DIAM_MIN, DIAM_MAX); $('l-diam-v').textContent = fmtDist(S.loop.diam); drawLoopZone(); });
 $('l-diam').addEventListener('change', () => { if (S.loop){ fitCircle(S.loop.center, S.loop.diam / 2); runLoop(); } });
 segInit('l-prodmode', 'all', v => { if (S.loop){ S.loop.prodMode = v; computeLoop(); } });
-segInit('l-size', 36, v => { if (S.loop){ S.loop.minKw = +v === S.P.pv.min_roof_kwp ? null : +v; computeLoop(); } });
+segInit('l-size', 9, v => { if (S.loop){ S.loop.minKw = +v === S.P.pv.min_roof_kwp ? null : +v; computeLoop(); } });
 $('l-canopy').addEventListener('change', e => { if (S.loop){ S.loop.canopy = e.target.checked === !!S.P.pv.include_canopies ? null : e.target.checked; computeLoop(); } });
 /* Year filter row: inputs, 'non datées', reset, and the power-by-year bars of the circle. */
 function yearInput(id, key){
@@ -602,7 +630,7 @@ function yearBins(lp){
   const P = flatP(), kw = new Map(); let und = 0, tot = 0;
   for (const x of lp.yearBase || []){ const k = kwOf(x, P); tot += k; if (x.year == null) und += k; else kw.set(x.year, (kw.get(x.year) || 0) + k); }
   const ys = [...kw.keys()];
-  return {y0: ys.length ? Math.min(...ys) : null, y1: ys.length ? Math.max(...ys) : null, kw, und, tot};
+  return {y0: ys.length ? ys.reduce((a, b) => Math.min(a, b)) : null, y1: ys.length ? ys.reduce((a, b) => Math.max(a, b)) : null, kw, und, tot};
 }
 function renderYears(){
   const lp = S.loop, plant = lp.prodMode === 'plant', oa = lp.prodMode === 'oa';
@@ -819,7 +847,7 @@ function renderConsTable(){
     rows.slice(0, lp.cn).map(({s, d}) => {
       const on = inLoop(lp, s), cov = on && pp.has(s.profKey) ? 100 * pp.get(s.profKey) : null;
       return `<tr class="${on ? '' : 'off'}${s.id === lp.site?.id ? ' on' : ''}"><td><input type="checkbox" data-id="${s.id}"${on ? ' checked' : ''} aria-label="Inclure"></td>` +
-        `<td class="nm" title="${esc(S.prof.labels[s.profKey] || '')}">${esc(s.label)}<small>${esc(s.pub ? (D.CAT_LABEL[s.catKey] || s.nafLabel) : s.nafLabel)} · ${esc(s.profKey)}</small></td>` +
+        `<td class="nm" title="${esc(S.prof.labels[s.profKey] || '')}">${esc(s.label)}<small>${esc(s.pub ? (D.CAT_LABEL[s.catKey] || s.nafLabel) : s.nafLabel)} · ${esc(s.profKey)}${s.pv ? ` · PV sur site ${esc(fmtKwp(s.pv))}` : ''}</small></td>` +
         `<td class="tnum">${nf0.format(s.mwh)}</td><td class="tnum">${esc(fmtDist(d))}</td><td class="tnum">${cov == null ? '–' : fmtPct(cov) + ' %'}</td></tr>`;
     }).join('') + '</tbody>';
   const more = rows.length - lp.cn;
@@ -1255,6 +1283,29 @@ function parseHash(){
   return st;
 }
 
+/* ---------- first-visit tour ---------- */
+const TOUR_KEY = 'pv2mix.tour', tourSteps = [...document.querySelectorAll('#tour section')];
+let tourAt = 0;
+function tourGo(i){
+  tourAt = i;
+  tourSteps.forEach((s, k) => s.hidden = k !== i);
+  $('tour-n').textContent = `${i + 1} / ${tourSteps.length}`;
+  $('tour-prev').hidden = i === 0;
+  $('tour-next').textContent = i === tourSteps.length - 1 ? 'Terminé' : 'Suivant';
+}
+function openTour(){ tourGo(0); $('tour').showModal(); $('tour-next').focus(); }
+$('tour').addEventListener('close', () => { try { localStorage.setItem(TOUR_KEY, '1'); } catch {} });
+$('tour-open').addEventListener('click', openTour);
+$('tour-skip').addEventListener('click', () => $('tour').close());
+$('tour-prev').addEventListener('click', () => tourGo(tourAt - 1));
+$('tour-next').addEventListener('click', () => tourAt === tourSteps.length - 1 ? $('tour').close() : tourGo(tourAt + 1));
+$('tour-pv').addEventListener('click', () => {
+  $('tour').close();
+  setTab('cons'); if (openMenuId !== 'explore') openMenu('explore');
+  $('c-pv').querySelector('[data-v="9"]').click();
+});
+const tourSeen = () => { try { return !!localStorage.getItem(TOUR_KEY); } catch { return true; } };
+
 /* ---------- boot ---------- */
 (async function boot(){
   setStatus('Chargement des données…', 'info', true);
@@ -1274,7 +1325,7 @@ function parseHash(){
   setTab('cons'); renderLists();
   D.loadProfiles().then(p => S.prof = p).catch(e => console.error(e));
   try {
-    S.cons = await D.loadConsumers(); makeConsMarkers(); applyConsFilter();
+    S.cons = await D.loadConsumers(); $('c-pv-row').hidden = !S.cons.meta.cols.includes('pv'); if (!shared && !tourSeen()) openTour(); makeConsMarkers(); applyConsFilter();
     setStatus('');
   } catch (e){ console.error(e); setStatus(errMsg({kind: 'data'}), 'error'); }
   D.loadPlants().then(p => { S.plants = p; makePlantMarkers(); applyPlantFilter(); if (S.view === 'place') renderPlace(); }).catch(e => console.error(e));

@@ -69,10 +69,11 @@ consumers.py   Enedis + géocodage + OSM → consommateurs nommés              
 shapes.py      courbes de charge types, calendrier (jours fériés, heure d’été)    (étape potentials)
 pvmodel.py     modèle PV vectorisé (port Python de frontend/js/pv.js)
 potentials.py  indicateurs d’ACC précalculés par consommateur et par installation (étape potentials)
+onsite.py      consommateurs avec une installation sur leur bâtiment (RNB)        (étape onsite)
 run.py         orchestration et export vers frontend/data/                        (étape export)
 ```
 
-`python3 backend/pipeline/run.py [consumers] [potentials] [export] [--config f] [--procs n]`. Les sorties
+`python3 backend/pipeline/run.py [consumers] [potentials] [onsite] [export] [--config f] [--procs n]`. Les sorties
 intermédiaires vont dans `[paths].work` (`backend/work/`), ce qui permet de relancer une seule étape.
 
 ### 4.1 Consommateurs (`consumers.py`)
@@ -118,12 +119,28 @@ Pour chaque installation ≥ `[plants].min_kwp` : production de l’installation
 Le calcul est groupé par maille météo et parallélisé (`--procs`). Ordre de grandeur : quelques minutes pour deux
 départements, 15–30 min pour la France entière (110 000 consommateurs × 3 boucles).
 
-### 4.4 Export (`frontend/data/`)
+### 4.4 PV sur le bâtiment (`onsite.py`)
+
+1. Détections de la vue par défaut, hors ombrières, ≥ `[onsite].min_kwp`, avec un `rnb_id` (plusieurs identifiants
+   séparés par `/` si la détection couvre plusieurs bâtiments), à moins de `search_radius_m` d’un consommateur.
+2. Emprise et adresses BAN de ces bâtiments par l’API RNB (15 requêtes/s), mises en cache dans
+   `[inputs].rnb_buildings` : ≈ 30 min la première fois pour la France, reprenable, sans réseau ensuite.
+3. Consommateur rattaché si son point est à ≤ `max_distance_m` de l’emprise (points à la rue ou au lieu-dit exclus) ou
+   si son numéro géocodé est une adresse du bâtiment.
+4. Pour chaque consommateur rattaché : production de ses installations (`pvmodel`, météo de sa maille) contre sa courbe
+   de charge (`shapes`), à la demi-heure. Sortie `work/onsite.json` :
+   `{id consommateur: {kwc, n, year, prod, self, shared}}` (définitions en tête de `onsite.py`). Le front ne recalcule
+   rien : filtres « PV sur site » / « Fin d’OA » et bloc `renderSite()` de `app.js`.
+
+L’étape ne dépend que de `consumers` et des entrées (release PV, météo, courbes) ; après elle, seul `export` est à relancer. Définition et limites :
+`hypotheses.md` §4.
+
+### 4.5 Export (`frontend/data/`)
 
 | Fichier | Contenu |
 |---|---|
 | `params.json` | les sections `pv`, `envelope`, `acc`, `plants`, `economics`, `load` de la config, l’année, les seuils, les comptes, la liste des mailles météo et de toits exportées. **Valeurs par défaut du front.** |
-| `consumers.json` | colonnes `id, name, cat, naf, sec, pub, named, addr, insee, mwh, n, addrs, lat, lon, prof` puis `rf<L>, kw<L>, ap<L>, lp<L>, ln<L>` par boucle ; dictionnaires `cats`, `profs`, `communes`, `naf`. `id` = rang de la ligne Enedis. |
+| `consumers.json` | colonnes `id, name, cat, naf, sec, pub, named, addr, insee, mwh, n, addrs, lat, lon, prof, pv, pv_n, pv_y, pv_prod, pv_self, pv_sh` (bâtiment du site, null sans installation : kWc, nombre, année de première vue la plus ancienne, MWh/an produits, MWh/an consommables sur place, nombre d’autres consommateurs sur le bâtiment) puis `rf<L>, kw<L>, ap<L>, lp<L>, ln<L>` par boucle ; dictionnaires `cats`, `profs`, `communes`, `naf`. `id` = rang de la ligne Enedis. |
 | `plants.json` | `id` (array_id de la release), `lat, lon, kwp, tilt, az` (az depuis le nord), `insee, osm, mwh_prod`, puis `n<L>, mwh<L>, ac<L>, cov<L>`. |
 | `profiles.json` | `t0, dst, hol, keys, labels, shapes` (12 × 3 × 48 valeurs par clé). |
 | `weather/<lat>_<lon>.json` | copie des mailles ERA5 (si `export_weather`) : `t, ghi, dir, ta, ws`. |
@@ -143,6 +160,8 @@ js/charts.js    graphiques canvas : mois, journée type, carte de chaleur mois �
 js/data.js      chargement des données locales, tuiles de toits, API publiques, signalements d’ACC, corrections d’installations
 js/app.js       interface
 ```
+
+**Tutoriel de première visite** : `<dialog id="tour">` dans `index.html`, quatre étapes, ouvert une fois (`localStorage` `pv2mix.tour`), jamais sur un lien partagé, rejouable depuis la carte d’accueil.
 
 **Recalcul en direct.** L’analyse d’une boucle (production de l’année, bilan, économie) se recalcule à chaque
 changement de paramètre, de diamètre, de mode de production, de clé ou de participant, sans appel réseau (sauf
@@ -183,7 +202,7 @@ installations par année de fin d’OA (bornes, non datées, raccourci « sortie
 
 **Autour d’un point** (`openPlace()`) : vue transverse, ouverte par une adresse cherchée (géocodeur IGN), un clic sur
 la carte (adresse retrouvée par `/geocodage/reverse`) ou l’entrée « Partir d’une adresse ou d’un point ». Elle liste
-les consommateurs et les installations de 36 kWc et plus du cercle (diamètre de la barre du haut), du plus proche au
+les consommateurs et les installations de 9 kWc et plus du cercle (diamètre de la barre du haut), du plus proche au
 plus loin ; on ouvre la boucle centrée sur le point, ou celle d’un des sites. Lien : `#pl=lat,lon`.
 
 **Retour** : chaque boucle ou point ouvert depuis l’explorateur, une boucle ou un point empile une étape (`trail`) et une entrée

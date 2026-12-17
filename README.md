@@ -8,7 +8,7 @@ installations photovoltaïques repérées sur les images aériennes (OpenPVMappe
 et la météo réelle d’une année passée (ERA5 2025). La production est **estimée a posteriori**, jamais prévue ni en
 temps réel.
 
-- **Trois entrées** : un consommateur (> 200 MWh/an), une installation (36 kWc et plus), ou une adresse / un point
+- **Trois entrées** : un consommateur (> 200 MWh/an), une installation (9 kWc et plus), ou une adresse / un point
   de la carte ; puis la boucle (2, 10, 20 km ou tout diamètre), ses installations et ses consommateurs.
 - **Bilan à la demi-heure** (clé de répartition dynamique ou statique), courbes, économie (installations neuves ou
   amorties).
